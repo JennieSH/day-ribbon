@@ -6,6 +6,7 @@ import { addDays, elapsedMinutes, homeDate, shortDate, type DateKey } from '../d
 import { showRunning, type Running } from '../domain/running'
 import { hours, totals } from '../domain/segments'
 import { drawHistory, historyHeight, rowAt, rowHeight, type HistoryDay } from './historyCanvas'
+import { THEME_CHANGE } from './theme'
 
 type Props = { now: Date; names: Names; running: Running | null; onOpenDay: (date: DateKey) => void }
 
@@ -71,11 +72,10 @@ function Chart({ days, focus, onOpenDay }: { days: HistoryDay[]; focus: Category
       drawHistory(ctx, days, { width, row, focus })
     }
     draw()
-    const dark = matchMedia('(prefers-color-scheme: dark)')
-    dark.addEventListener('change', draw)
+    addEventListener(THEME_CHANGE, draw)
     addEventListener('resize', draw)
     return () => {
-      dark.removeEventListener('change', draw)
+      removeEventListener(THEME_CHANGE, draw)
       removeEventListener('resize', draw)
     }
   }, [days, focus, row, height])

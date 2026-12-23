@@ -1,10 +1,10 @@
 :root {
-  color-scheme: light dark;
-  --bg: #edf0f6;
-  --ink: #18213a;
-  --ink2: #566079;
-  --line: #d3d9e5;
-  --hatch: #b3bccf;
+  color-scheme: light;
+  --bg: #f4f4f4;
+  --ink: #191919;
+  --ink2: #5f5f5f;
+  --line: #dfdfdf;
+  --hatch: #b3b3b3;
   --sleep: #36426f;
   --work: #3d83d1;
   --english: #1fa9b5;
@@ -12,35 +12,35 @@
   --scroll: #ff4026;
   --leisure: #f0b52e;
   --exercise: #e58ab9;
-  --life: #c0c7d5;
+  --life: #aaaaaa;
   --on-sleep: #fff;
   --on-work: #fff;
-  --on-english: #18213a;
+  --on-english: #191919;
   --on-job: #fff;
-  --on-scroll: #18213a;
-  --on-leisure: #18213a;
-  --on-exercise: #18213a;
-  --on-life: #18213a;
+  --on-scroll: #191919;
+  --on-leisure: #191919;
+  --on-exercise: #191919;
+  --on-life: #191919;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12182a;
-    --ink: #edf0f8;
-    --ink2: #a0a9c0;
-    --line: #2a3350;
-    --hatch: #4a5579;
-    --sleep: #4c5b96;
-    --work: #4a92e2;
-    --english: #35aebb;
-    --job: #2c9a69;
-    --scroll: #ff5138;
-    --leisure: #e6ad2c;
-    --exercise: #dd80b0;
-    --life: #69738c;
-    --on-work: #18213a;
-    --on-job: #18213a;
-    --on-life: #fff;
-  }
+/* data-theme 由 src/ui/theme.ts 設定 */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12182a;
+  --ink: #edf0f8;
+  --ink2: #a0a9c0;
+  --line: #2a3350;
+  --hatch: #4a5579;
+  --sleep: #4c5b96;
+  --work: #4a92e2;
+  --english: #35aebb;
+  --job: #2c9a69;
+  --scroll: #ff5138;
+  --leisure: #e6ad2c;
+  --exercise: #dd80b0;
+  --life: #69738c;
+  --on-work: #18213a;
+  --on-job: #18213a;
+  --on-life: #fff;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -98,7 +98,7 @@ nav {
 nav button { flex: 0 1 143px; min-height: 52px; background: none; color: var(--ink2); }
 nav [aria-current] { color: var(--ink); font-weight: 700; }
 
-.views { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 4px; padding: 3px; border-radius: 12px; background: var(--line); }
+.views { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-bottom: 4px; padding: 3px; border-radius: 12px; background: var(--line); }
 .views button { background: none; color: var(--ink2); }
 .views [aria-pressed='true'] { background: var(--bg); color: var(--ink); font-weight: 600; }
 

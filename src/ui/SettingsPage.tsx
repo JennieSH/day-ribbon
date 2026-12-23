@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_IDS, nameOf, type Category, type Names } from '../
 import { calendarDate } from '../domain/date'
 import { DAY, hasOverlap, STEP, type Routine } from '../domain/segments'
 import { shareFile } from './share'
+import { getTheme, setTheme, THEMES, type Theme } from './theme'
 import { TimeSelect } from './TimeSelect'
 import { usePersistentStorage } from './usePersistentStorage'
 
@@ -36,6 +37,8 @@ export function SettingsPage({ settings }: { settings: Settings }) {
         </div>
       </section>
 
+      <Appearance />
+
       <section>
         <h2>類別名稱</h2>
         <ul className="names">
@@ -51,6 +54,29 @@ export function SettingsPage({ settings }: { settings: Settings }) {
 
       <BackupSection />
     </>
+  )
+}
+
+function Appearance() {
+  const [theme, setSelected] = useState(getTheme)
+  return (
+    <section>
+      <h2>外觀</h2>
+      <div className="views">
+        {(Object.keys(THEMES) as Theme[]).map((key) => (
+          <button
+            key={key}
+            aria-pressed={theme === key}
+            onClick={() => {
+              setTheme(key)
+              setSelected(key)
+            }}
+          >
+            {THEMES[key]}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 
