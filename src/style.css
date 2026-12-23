@@ -98,6 +98,10 @@ nav {
 nav button { flex: 0 1 143px; min-height: 52px; background: none; color: var(--ink2); }
 nav [aria-current] { color: var(--ink); font-weight: 700; }
 
+.views { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 4px; padding: 3px; border-radius: 12px; background: var(--line); }
+.views button { background: none; color: var(--ink2); }
+.views [aria-pressed='true'] { background: var(--bg); color: var(--ink); font-weight: 600; }
+
 header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 h1 { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 h2 { font-size: 18px; font-weight: 600; }
@@ -156,6 +160,12 @@ h3 { font-size: 16px; font-weight: 600; }
 .swatch { flex: none; width: 12px; height: 12px; border-radius: 3px; }
 .swatch.scroll { height: 18px; }
 
+.focusable { gap: 0 24px; }
+.focusable button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; background: none; }
+.focusable:has([aria-pressed='true']) [aria-pressed='false'] { opacity: 0.45; }
+.history { display: block; width: 100%; margin-top: 8px; cursor: pointer; animation: unroll 1.1s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
 .hero { padding: 8px 0 20px; }
 .hero .number { margin: 4px 0 6px -4px; font-size: 112px; }
 .day {
@@ -209,5 +219,5 @@ main > section:not(.panel) { margin: 12px 0 36px; }
 .blank { background: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sweep, .band { animation: none; }
+  .sweep, .band, .history { animation: none; }
 }

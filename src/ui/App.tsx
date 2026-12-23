@@ -4,17 +4,19 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { getSettings } from '../data/db'
 import { homeDate, type DateKey } from '../domain/date'
 import { DayPage } from './DayPage'
+import { ReviewPage, type ReviewView } from './ReviewPage'
 import { SettingsPage } from './SettingsPage'
 import { useNow } from './useNow'
 import { useAutoPersistence } from './usePersistentStorage'
-import { WeekPage } from './WeekPage'
 
-const PAGES = { day: '單日', week: '本週', settings: '設定' } as const
+const PAGES = { day: '單日', review: '回顧', settings: '設定' } as const
 type Page = keyof typeof PAGES
 
 export function App() {
   const now = useNow()
   const [page, setPage] = useState<Page>('day')
+  // 放在這裡，從某一天回來時才會停在原本的檢視
+  const [view, setView] = useState<ReviewView>('week')
   // 沒有指定日期時跟著今天走，App 開著過夜也會換日
   const [picked, setPicked] = useState<DateKey | null>(null)
   const settings = useLiveQuery(getSettings)
@@ -32,6 +34,11 @@ export function App() {
     scrollTo(0, 0)
   }
 
+  const openDay = (next: DateKey) => {
+    goTo(next)
+    show('day')
+  }
+
   if (!settings) return null
   return (
     <>
@@ -44,17 +51,8 @@ export function App() {
         {page === 'day' && (
           <DayPage key={date} date={date} now={now} names={settings.names} onDate={goTo} onBackup={() => show('settings')} />
         )}
-        {page === 'week' && (
-          <WeekPage
-            date={date}
-            now={now}
-            settings={settings}
-            onDate={goTo}
-            onOpenDay={(next) => {
-              goTo(next)
-              show('day')
-            }}
-          />
+        {page === 'review' && (
+          <ReviewPage view={view} onView={setView} date={date} now={now} settings={settings} onDate={goTo} onOpenDay={openDay} />
         )}
         {page === 'settings' && <SettingsPage settings={settings} />}
       </main>

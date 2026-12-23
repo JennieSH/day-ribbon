@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Settings } from '../data/db'
 import { nameOf } from '../domain/categories'
+import { compareWeeks } from '../domain/compare'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, weekOf, type DateKey } from '../domain/date'
 import { blankMinutes, DAY, hours, totals, withGaps, workdays, type Segment } from '../domain/segments'
 import { Legend } from './Legend'
@@ -37,7 +38,7 @@ export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
   const { names, goalHours } = settings
   const week = weekOf(date)
   const [monday, sunday] = [week[0]!, week[6]!]
-  const days = useLiveQuery(() => db.days.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday])
+  const days = useLiveQuery(() => db.days.where('date').between(addDays(monday, -7), sunday, true, true).toArray(), [monday, sunday])
   if (!days) return null
 
   const today = calendarDate(now)
@@ -46,6 +47,11 @@ export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
   const minutes = totals(week.flatMap(segmentsOf))
   const blank = week.reduce((sum, key) => sum + blankMinutes(segmentsOf(key), elapsedMinutes(key, now)), 0)
   const scrollDays = workdays(minutes.scroll)
+  const change = compareWeeks(
+    week.map((key) => ({ segments: segmentsOf(key), elapsed: elapsedMinutes(key, now) })),
+    week.map((key) => segmentsOf(addDays(key, -7))),
+    'scroll',
+  )
   const nextMonday = addDays(monday, 7)
 
   return (
@@ -80,6 +86,13 @@ export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
           <span className="unit">小時</span>
         </p>
         {scrollDays && <p className="soft">＝ {scrollDays} 個工作天</p>}
+        {change !== null && (
+          <p className="soft">
+            {change === 0 ? '和' : '比'}
+            {isThisWeek ? '上週同期' : '前一週'}
+            {change === 0 ? '一樣' : `${change > 0 ? '多' : '少'} ${hours(Math.abs(change))} 小時`}
+          </p>
+        )}
       </div>
 
       <div className="week" key={monday}>
