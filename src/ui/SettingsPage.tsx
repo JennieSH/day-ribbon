@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
 import { toCsv } from '../data/csv'
-import { getLastBackupAt, setLastBackupAt, updateSettings, type Settings } from '../data/db'
-import { CATEGORIES, CATEGORY_IDS, nameOf, type Category, type Names } from '../domain/categories'
+import { getLastBackupAt, setLastBackupAt, updateGoals, updateSettings, type Settings } from '../data/db'
+import { CATEGORIES, CATEGORY_IDS, GOAL_IDS, goalsOf, nameOf, type Category, type Goals, type Names } from '../domain/categories'
 import { calendarDate } from '../domain/date'
 import { DAY, hasOverlap, STEP, type Routine } from '../domain/segments'
 import { shareFile } from './share'
@@ -12,7 +12,7 @@ import { TimeSelect } from './TimeSelect'
 import { usePersistentStorage } from './usePersistentStorage'
 
 export function SettingsPage({ settings }: { settings: Settings }) {
-  const { names, goalHours } = settings
+  const { names } = settings
   return (
     <>
       <header>
@@ -28,13 +28,7 @@ export function SettingsPage({ settings }: { settings: Settings }) {
 
       <section>
         <h2>每週目標</h2>
-        <div className="row">
-          <label className="check">
-            <input type="checkbox" checked={goalHours !== null} onChange={(e) => updateSettings({ goalHours: e.target.checked ? 16 : null })} />
-            {nameOf('job', names)}
-          </label>
-          {goalHours !== null && <GoalInput value={goalHours} />}
-        </div>
+        <GoalList goals={settings.goals} names={names} />
       </section>
 
       <Appearance />
@@ -128,17 +122,53 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
   )
 }
 
-function GoalInput({ value }: { value: number }) {
+function GoalList({ goals, names }: { goals: Goals; names: Names }) {
+  const unused = GOAL_IDS.filter((id) => !(id in goals))
+  const next = unused[0]
+  // 換類別時留在原本的位置
+  const replace = (from: Category, to: Category) =>
+    updateGoals((latest) => Object.fromEntries(goalsOf(latest).map(([id, goal]) => [id === from ? to : id, goal])))
+  const remove = (id: Category) => updateGoals(({ [id]: _, ...rest }) => rest)
+
+  return (
+    <>
+      {goalsOf(goals).map(([id, goal]) => (
+        <div key={id} className="goal-row">
+          <select aria-label={`${nameOf(id, names)}目標的類別`} value={id} onChange={(e) => replace(id, e.target.value as Category)}>
+            {GOAL_IDS.filter((option) => option === id || unused.includes(option)).map((option) => (
+              <option key={option} value={option}>
+                {nameOf(option, names)}
+              </option>
+            ))}
+          </select>
+          <GoalInput id={id} value={goal} names={names} />
+          <button className="quiet" aria-label={`刪除${nameOf(id, names)}目標`} onClick={() => remove(id)}>
+            刪除
+          </button>
+        </div>
+      ))}
+      {next && <button onClick={() => updateGoals((latest) => ({ ...latest, [next]: latest[next] ?? 5 }))}>新增目標</button>}
+    </>
+  )
+}
+
+function GoalInput({ id, value, names }: { id: Category; value: number; names: Names }) {
   const [text, setText] = useState(String(value))
   const save = () => {
-    const next = Number(text)
-    if (isGoal(next)) void updateSettings({ goalHours: next })
+    const goal = Number(text)
+    if (isGoal(goal)) void updateGoals((latest) => ({ ...latest, [id]: goal }))
     else setText(String(value))
   }
   return (
     <label className="check">
-      每週
-      <input className="goal-input" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
+      <input
+        className="goal-input"
+        aria-label={`${nameOf(id, names)}每週目標時數`}
+        inputMode="numeric"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+      />
       小時
     </label>
   )

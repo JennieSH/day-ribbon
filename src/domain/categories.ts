@@ -14,6 +14,12 @@ export type Category = keyof typeof CATEGORIES
 export type Names = Partial<Record<Category, string>>
 
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[]
+/** 目標是「至少要做到」，滑手機不適用。順序是新增目標時先帶入哪一個。 */
+export const GOAL_IDS: Category[] = ['job', 'english', 'exercise', 'work', 'sleep', 'leisure', 'life']
+/** 每週目標時數，沒有列出的類別就是沒設目標。照加入的順序顯示。 */
+export type Goals = Partial<Record<Category, number>>
+export const goalsOf = (goals: Goals) => Object.entries(goals) as [Category, number][]
+
 export const isCategory = (v: unknown): v is Category => typeof v === 'string' && Object.hasOwn(CATEGORIES, v)
 
 export const nameOf = (id: Category, names: Names = {}) => names[id] ?? CATEGORIES[id].name

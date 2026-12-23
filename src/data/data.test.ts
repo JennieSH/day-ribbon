@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import { createBackup, parseBackup, restoreBackup } from './backup'
 import { applyTemplate, fillRange, openDay, replaceSegment } from './days'
-import { db, getLastBackupAt, getRunning, getSettings, updateSettings } from './db'
+import { db, DEFAULT_SETTINGS, getLastBackupAt, getRunning, getSettings, updateGoals, updateSettings } from './db'
 import { finishAt, switchTo } from './running'
 
 // 2027-01-06 是週三
@@ -60,16 +60,16 @@ test('縮短一段會留下空白', async () => {
 test('備份後還原，內容完全相同', async () => {
   await openDay(TODAY, now)
   await fillRange(TODAY, { start: 480, end: 600 }, 'scroll')
-  await updateSettings({ names: { life: '家務' }, goalHours: null })
+  await updateSettings({ names: { life: '家務' }, goals: { job: 16, english: 7 } })
   const source = JSON.stringify(await createBackup(123))
   const days = await db.days.toArray()
 
   await db.days.clear()
-  await updateSettings({ names: {}, goalHours: 5 })
+  await updateSettings({ names: {}, goals: {} })
   await restoreBackup(parseBackup(source))
 
   expect(await db.days.toArray()).toEqual(days)
-  expect(await getSettings()).toMatchObject({ names: { life: '家務' }, goalHours: null })
+  expect(await getSettings()).toMatchObject({ names: { life: '家務' }, goals: { job: 16, english: 7 } })
   expect(await getLastBackupAt()).toBe(123)
 })
 
@@ -86,7 +86,7 @@ test('拒絕有問題的備份檔', async () => {
   expect(broken(day([sleep(0, 45)]))).toThrow('時間紀錄')
   expect(broken(day([{ start: 0, end: 60, category: 'nope' }]))).toThrow('時間紀錄')
   expect(broken({ days: [good.days[0], good.days[0]] })).toThrow('時間紀錄')
-  expect(broken({ settings: { ...good.settings, goalHours: -1 } })).toThrow('設定')
+  expect(broken({ settings: { ...good.settings, goals: { job: -1 } } })).toThrow('設定')
 })
 
 test('點下一個時，前一個自動存檔', async () => {
@@ -117,4 +117,21 @@ test('忘了切換時不自動填滿，補上時間才存', async () => {
   await switchTo('work', new Date(2027, 0, 6, 12))
   await switchTo(null, new Date(2027, 0, 6, 20))
   expect((await db.days.get(TODAY))?.segments).toHaveLength(2)
+})
+
+test('舊版只有一個目標的備份檔會轉成新格式', async () => {
+  const { goals: _, ...rest } = DEFAULT_SETTINGS
+  const old = (goalHours: unknown) =>
+    JSON.stringify({ app: 'day-ribbon', version: 1, exportedAt: 1, days: [], settings: { ...rest, goalHours } })
+  expect(parseBackup(old(20)).settings.goals).toEqual({ job: 20 })
+  expect(parseBackup(old(null)).settings.goals).toEqual({})
+  expect(() => parseBackup(old(-1))).toThrow('設定')
+})
+
+test('手機裡舊版的目標會保留', async () => {
+  const { goals: _, ...rest } = DEFAULT_SETTINGS
+  await db.meta.put({ key: 'app', settings: { ...rest, goalHours: 20 } as never })
+  expect((await getSettings()).goals).toEqual({ job: 20 })
+  await updateGoals((goals) => ({ ...goals, english: 5 }))
+  expect((await getSettings()).goals).toEqual({ job: 20, english: 5 })
 })

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Settings } from '../data/db'
-import { nameOf } from '../domain/categories'
+import { goalsOf, nameOf } from '../domain/categories'
 import { compareWeeks } from '../domain/compare'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, weekOf, type DateKey } from '../domain/date'
 import { showRunning, type Running } from '../domain/running'
@@ -37,7 +37,7 @@ type Props = {
 }
 
 export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Props) {
-  const { names, goalHours } = settings
+  const { names, goals } = settings
   const week = weekOf(date)
   const [monday, sunday] = [week[0]!, week[6]!]
   const days = useLiveQuery(() => db.days.where('date').between(addDays(monday, -7), sunday, true, true).toArray(), [monday, sunday])
@@ -123,17 +123,22 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
         </div>
       </div>
 
-      {goalHours !== null && (
-        <div className="goal">
+      {goalsOf(goals).map(([id, goal]) => (
+        <div key={id} className="goal">
           <p>
-            <span>{nameOf('job', names)}</span>
+            <span>{nameOf(id, names)}</span>
             <span>
-              {hours(minutes.job)} / {goalHours} 小時
+              {hours(minutes[id])} / {goal} 小時
             </span>
           </p>
-          <progress aria-label={`${nameOf('job', names)}每週目標`} value={Math.min(minutes.job, goalHours * 60)} max={goalHours * 60} />
+          <progress
+            aria-label={`${nameOf(id, names)}每週目標`}
+            style={{ color: `var(--${id})` }}
+            value={Math.min(minutes[id], goal * 60)}
+            max={goal * 60}
+          />
         </div>
-      )}
+      ))}
       <Legend minutes={minutes} blank={blank} names={names} />
     </>
   )
