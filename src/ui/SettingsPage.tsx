@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
+import { toCsv } from '../data/csv'
 import { getLastBackupAt, setLastBackupAt, updateSettings, type Settings } from '../data/db'
 import { CATEGORIES, CATEGORY_IDS, nameOf, type Category, type Names } from '../domain/categories'
 import { calendarDate } from '../domain/date'
@@ -160,6 +161,12 @@ function BackupSection() {
       return '已送出。請到「檔案」確認有存到。'
     })
 
+  const exportCsv = () =>
+    attempt(async () => {
+      const file = new File([toCsv(current!.days, current!.settings.names)], `day-ribbon-${calendarDate(new Date())}.csv`, { type: 'text/csv' })
+      return (await shareFile(file)) ? '已匯出。' : '已取消，沒有匯出。'
+    })
+
   const describe = (b: Backup) => {
     const dates = b.days.map((d) => d.date).sort()
     return dates.length ? `${dates.length} 天，${dates[0]} 到 ${dates.at(-1)}` : '沒有紀錄'
@@ -167,7 +174,7 @@ function BackupSection() {
 
   return (
     <section>
-      <h2>備份</h2>
+      <h2>備份與匯出</h2>
       <p>
         資料只存在這支手機。<strong>從主畫面移除 App 或換手機，資料就會消失</strong>，只能靠備份還原。
       </p>
@@ -215,6 +222,10 @@ function BackupSection() {
           </div>
         </div>
       )}
+      <button className="wide" disabled={!current?.days.length} onClick={exportCsv}>
+        匯出 CSV
+      </button>
+      <p className="soft">給 Google Sheet 或 Excel 分析用，不能用來還原。</p>
       <p role="status">{message}</p>
       <p className="soft">持久儲存：{storage.persisted ? '已允許，系統不會自動清掉資料' : '未允許，手機空間不足時資料可能被清掉'}</p>
       {storage.persisted === false && <button onClick={storage.request}>申請持久儲存</button>}

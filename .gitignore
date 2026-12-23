@@ -7,8 +7,9 @@ dist
 *.local
 .env*
 
-# 備份檔含個人作息
+# 備份檔和匯出的 CSV 含個人作息
 day-ribbon-backup-*
+day-ribbon-*.csv
 
 # 本機的 Claude 設定
 .claude
