@@ -201,6 +201,9 @@ progress::-webkit-progress-value { background: var(--job); }
 progress::-moz-progress-bar { background: var(--job); }
 
 main > section:not(.panel) { margin: 12px 0 36px; }
+main > section:not(.panel) > h2 { margin-bottom: 8px; }
+.soft + button:not(.wide), button + .soft { margin-top: 8px; }
+[role='status'] + .soft { margin-top: 16px; }
 .routines { margin-top: 16px; }
 .routine { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 6px; margin: 8px 0; }
 .routine .quiet { padding: 0 4px; }
