@@ -1,0 +1,125 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type Settings } from '../data/db'
+import { nameOf } from '../domain/categories'
+import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, weekOf, type DateKey } from '../domain/date'
+import { blankMinutes, DAY, hours, totals, withGaps, workdays, type Segment } from '../domain/segments'
+import { Legend } from './Legend'
+
+const percent = (minutes: number) => `${(minutes / DAY) * 100}%`
+
+function Band({ segments, elapsed }: { segments: Segment[]; elapsed: number }) {
+  return (
+    <span className="band">
+      {withGaps(segments).map(({ start, end, category }) => {
+        const to = category ? end : Math.min(end, elapsed)
+        if (to <= start) return null
+        return (
+          <span
+            key={start}
+            className={`piece ${category ?? 'blank'}`}
+            style={{ left: `calc(${percent(start)} + 1px)`, width: `calc(${percent(to - start)} - 2px)` }}
+          />
+        )
+      })}
+    </span>
+  )
+}
+
+type Props = {
+  date: DateKey
+  now: Date
+  settings: Settings
+  onDate: (date: DateKey) => void
+  onOpenDay: (date: DateKey) => void
+}
+
+export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
+  const { names, goalHours } = settings
+  const week = weekOf(date)
+  const [monday, sunday] = [week[0]!, week[6]!]
+  const days = useLiveQuery(() => db.days.where('date').between(monday, sunday, true, true).toArray(), [monday, sunday])
+  if (!days) return null
+
+  const today = calendarDate(now)
+  const isThisWeek = week.includes(homeDate(now))
+  const segmentsOf = (key: DateKey) => days.find((d) => d.date === key)?.segments ?? []
+  const minutes = totals(week.flatMap(segmentsOf))
+  const blank = week.reduce((sum, key) => sum + blankMinutes(segmentsOf(key), elapsedMinutes(key, now)), 0)
+  const scrollDays = workdays(minutes.scroll)
+  const nextMonday = addDays(monday, 7)
+
+  return (
+    <>
+      <header>
+        <button className="arrow" aria-label="前一週" onClick={() => onDate(addDays(date, -7))}>
+          ‹
+        </button>
+        <h1>
+          {shortDate(monday)} 到 {shortDate(sunday)}
+        </h1>
+        <button
+          className="arrow"
+          aria-label="後一週"
+          disabled={nextMonday > homeDate(now)}
+          onClick={() => {
+            const next = addDays(date, 7)
+            onDate(next > homeDate(now) ? homeDate(now) : next)
+          }}
+        >
+          ›
+        </button>
+      </header>
+
+      <div className="hero">
+        <p className="soft">
+          {isThisWeek ? '這週' : '那週'}
+          {nameOf('scroll', names)}
+        </p>
+        <p className="number">
+          {hours(minutes.scroll)}
+          <span className="unit">小時</span>
+        </p>
+        {scrollDays && <p className="soft">＝ {scrollDays} 個工作天</p>}
+      </div>
+
+      <div className="week" key={monday}>
+        {week.map((key) => {
+          const segments = segmentsOf(key)
+          return (
+            <button
+              key={key}
+              className="day"
+              disabled={key > today}
+              aria-current={key === today ? 'date' : undefined}
+              aria-label={`週${weekdayName(key)} ${shortDate(key)}，${nameOf('scroll', names)} ${hours(totals(segments).scroll)} 小時`}
+              onClick={() => onOpenDay(key)}
+            >
+              <span>{weekdayName(key)}</span>
+              <Band segments={segments} elapsed={elapsedMinutes(key, now)} />
+            </button>
+          )
+        })}
+        <div className="axis" aria-hidden="true">
+          {[0, 6, 12, 18, 24].map((hour) => (
+            <span key={hour} style={{ left: percent(hour * 60) }}>
+              {hour}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {goalHours !== null && (
+        <div className="goal">
+          <p>
+            <span>{nameOf('job', names)}</span>
+            <span>
+              {hours(minutes.job)} / {goalHours} 小時
+            </span>
+          </p>
+          <progress aria-label={`${nameOf('job', names)}每週目標`} value={Math.min(minutes.job, goalHours * 60)} max={goalHours * 60} />
+        </div>
+      )}
+      <Legend minutes={minutes} blank={blank} names={names} />
+    </>
+  )
+}

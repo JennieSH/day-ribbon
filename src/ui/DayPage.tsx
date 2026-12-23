@@ -1,0 +1,132 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
+import { applyTemplate, fillRange, openDay, replaceSegment } from '../data/days'
+import { db, getLastBackupAt } from '../data/db'
+import type { Names } from '../domain/categories'
+import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, type DateKey } from '../domain/date'
+import { blankMinutes, hours, openGaps, totals, withGaps, type Range, type Segment } from '../domain/segments'
+import { EditPanel } from './EditPanel'
+import { FillPanel } from './FillPanel'
+import { Legend } from './Legend'
+import { Ring } from './Ring'
+
+const BACKUP_EVERY = 7
+
+type Props = {
+  date: DateKey
+  now: Date
+  names: Names
+  onDate: (date: DateKey) => void
+  onBackup: () => void
+}
+
+export function DayPage({ date, now, names, onDate, onBackup }: Props) {
+  const [ready, setReady] = useState(false)
+  const [editing, setEditing] = useState<Segment | null>(null)
+  const [skipped, setSkipped] = useState<number[]>([])
+  const [replay, setReplay] = useState(0)
+
+  const home = homeDate(now)
+  const yesterday = addDays(home, -1)
+  const data = useLiveQuery(async () => {
+    const [day, previous, first, lastBackupAt] = await Promise.all([
+      db.days.get(date),
+      db.days.get(yesterday),
+      db.days.orderBy('date').first(),
+      getLastBackupAt(),
+    ])
+    return { day, previous, first, lastBackupAt }
+  }, [date, yesterday])
+
+  useEffect(() => {
+    void openDay(date, now).finally(() => setReady(true))
+    // 只在換日期時帶入範本，不用每分鐘重跑
+  }, [date])
+
+  if (!data || !ready) return null
+
+  const { day, previous, first, lastBackupAt } = data
+  const segments = day?.segments ?? []
+  const elapsed = elapsedMinutes(date, now)
+  const minutes = totals(segments)
+  const gap = openGaps(segments, elapsed).find((g) => !skipped.includes(g.start))
+
+  // 昨天沒打開過也算有空白，但開始使用以前的日子不算
+  const missedYesterday = date === home && first && first.date <= yesterday ? blankMinutes(previous?.segments ?? [], 1440) : 0
+  const backupDue = date === home && first && (lastBackupAt ? now.getTime() - lastBackupAt >= BACKUP_EVERY * 86_400_000 : first.date <= addDays(home, -BACKUP_EVERY))
+
+  const save = async (change: Promise<Segment[]>) => {
+    const next = await change
+    setEditing(null)
+    // 補完最後一段空白才重播
+    if (gap && openGaps(next, elapsed).length === 0) setReplay((n) => n + 1)
+  }
+  const select = (slot: Range & { category: Segment['category'] | null }) => {
+    if (slot.category) return setEditing({ ...slot, category: slot.category })
+    // 點空白就從那一段開始補，前面的先跳過
+    setEditing(null)
+    setSkipped(openGaps(segments, elapsed).map((g) => g.start).filter((start) => start < slot.start))
+  }
+
+  return (
+    <>
+      <header>
+        <button className="arrow" aria-label="前一天" onClick={() => onDate(addDays(date, -1))}>
+          ‹
+        </button>
+        <h1>
+          {shortDate(date)} 週{weekdayName(date)}
+        </h1>
+        <button className="arrow" aria-label="後一天" disabled={date >= calendarDate(now)} onClick={() => onDate(addDays(date, 1))}>
+          ›
+        </button>
+      </header>
+
+      <Ring slots={withGaps(segments)} elapsed={elapsed} names={names} selected={editing} replay={replay} onSelect={select}>
+        <p className="soft">{names.scroll ?? '滑手機'}</p>
+        <p className="number">
+          {hours(minutes.scroll)}
+          <span className="unit">小時</span>
+        </p>
+      </Ring>
+
+      {!day && (
+        <button className="wide" onClick={() => applyTemplate(date)}>
+          帶入固定作息
+        </button>
+      )}
+      {editing ? (
+        <EditPanel
+          key={`${editing.start}-${editing.end}`}
+          segment={editing}
+          names={names}
+          onSave={(to) => save(replaceSegment(date, editing, to))}
+          onClear={() => save(fillRange(date, editing, null))}
+          onCancel={() => setEditing(null)}
+        />
+      ) : (
+        gap && (
+          <FillPanel
+            key={gap.start}
+            gap={gap}
+            elapsed={elapsed}
+            names={names}
+            onFill={(range, category) => save(fillRange(date, range, category))}
+            onSkip={() => setSkipped([...skipped, gap.start])}
+          />
+        )
+      )}
+      {missedYesterday > 0 && !editing && (
+        <button className="wide" onClick={() => onDate(yesterday)}>
+          補昨天的空白（{hours(missedYesterday)} 小時）
+        </button>
+      )}
+      <Legend minutes={minutes} blank={blankMinutes(segments, elapsed)} names={names} />
+      {backupDue && (
+        <p className="notice row">
+          超過 {BACKUP_EVERY} 天沒備份 <button onClick={onBackup}>去備份</button>
+        </p>
+      )}
+    </>
+  )
+}

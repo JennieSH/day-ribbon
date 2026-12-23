@@ -1,0 +1,78 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { getSettings } from '../data/db'
+import { homeDate, type DateKey } from '../domain/date'
+import { DayPage } from './DayPage'
+import { SettingsPage } from './SettingsPage'
+import { useNow } from './useNow'
+import { useAutoPersistence } from './usePersistentStorage'
+import { WeekPage } from './WeekPage'
+
+const PAGES = { day: '單日', week: '本週', settings: '設定' } as const
+type Page = keyof typeof PAGES
+
+export function App() {
+  const now = useNow()
+  const [page, setPage] = useState<Page>('day')
+  // 沒有指定日期時跟著今天走，App 開著過夜也會換日
+  const [picked, setPicked] = useState<DateKey | null>(null)
+  const settings = useLiveQuery(getSettings)
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW()
+  useAutoPersistence()
+
+  const home = homeDate(now)
+  const date = picked ?? home
+  const goTo = (next: DateKey) => setPicked(next === home ? null : next)
+  const show = (next: Page) => {
+    setPage(next)
+    scrollTo(0, 0)
+  }
+
+  if (!settings) return null
+  return (
+    <>
+      <main>
+        {needRefresh && (
+          <p className="notice row">
+            有新版本 <button onClick={() => updateServiceWorker(true)}>更新</button>
+          </p>
+        )}
+        {page === 'day' && (
+          <DayPage key={date} date={date} now={now} names={settings.names} onDate={goTo} onBackup={() => show('settings')} />
+        )}
+        {page === 'week' && (
+          <WeekPage
+            date={date}
+            now={now}
+            settings={settings}
+            onDate={goTo}
+            onOpenDay={(next) => {
+              goTo(next)
+              show('day')
+            }}
+          />
+        )}
+        {page === 'settings' && <SettingsPage settings={settings} />}
+      </main>
+      <nav>
+        {(Object.keys(PAGES) as Page[]).map((key) => (
+          <button
+            key={key}
+            aria-current={page === key ? 'page' : undefined}
+            onClick={() => {
+              // 已經在單日時再按一次，回到今天
+              if (key === 'day' && page === 'day') setPicked(null)
+              show(key)
+            }}
+          >
+            {PAGES[key]}
+          </button>
+        ))}
+      </nav>
+    </>
+  )
+}

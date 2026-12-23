@@ -1,0 +1,89 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, test } from 'vitest'
+import { createBackup, parseBackup, restoreBackup } from './backup'
+import { applyTemplate, fillRange, openDay, replaceSegment } from './days'
+import { db, getLastBackupAt, getSettings, updateSettings } from './db'
+
+// 2027-01-06 是週三
+const now = new Date(2027, 0, 6, 22)
+const TODAY = '2027-01-06'
+const YESTERDAY = '2027-01-05'
+const sleep = (start: number, end: number) => ({ start, end, category: 'sleep' as const })
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+})
+
+test('打開今天會帶入睡覺 00:00 到 08:00', async () => {
+  await openDay(TODAY, now)
+  expect(await db.days.get(TODAY)).toEqual({ date: TODAY, segments: [sleep(0, 480)], edited: false })
+})
+
+test('平日和假日用不同的範本', async () => {
+  await updateSettings({ weekend: [sleep(0, 600)] })
+  await applyTemplate('2027-01-02')
+  await applyTemplate('2027-01-04')
+  expect((await db.days.get('2027-01-02'))?.segments).toEqual([sleep(0, 600)])
+  expect((await db.days.get('2027-01-04'))?.segments).toEqual([sleep(0, 480)])
+})
+
+test('改範本會更新還沒改過的今天，不動昨天', async () => {
+  await openDay(YESTERDAY, now)
+  await openDay(TODAY, now)
+  await updateSettings({ weekday: [sleep(1410, 450)] })
+  await openDay(YESTERDAY, now)
+  await openDay(TODAY, now)
+  expect((await db.days.get(YESTERDAY))?.segments).toEqual([sleep(0, 480)])
+  expect((await db.days.get(TODAY))?.segments).toEqual([sleep(0, 450), sleep(1410, 1440)])
+})
+
+test('改過的今天不會被範本蓋掉', async () => {
+  await openDay(TODAY, now)
+  await fillRange(TODAY, { start: 480, end: 540 }, 'life')
+  await updateSettings({ weekday: [] })
+  await openDay(TODAY, now)
+  expect((await db.days.get(TODAY))?.segments).toHaveLength(2)
+})
+
+test('往回翻到更早的日子不會自動帶入', async () => {
+  await openDay('2027-01-04', now)
+  expect(await db.days.get('2027-01-04')).toBeUndefined()
+})
+
+test('縮短一段會留下空白', async () => {
+  await openDay(TODAY, now)
+  await replaceSegment(TODAY, { start: 0, end: 480 }, sleep(60, 420))
+  expect((await db.days.get(TODAY))?.segments).toEqual([sleep(60, 420)])
+})
+
+test('備份後還原，內容完全相同', async () => {
+  await openDay(TODAY, now)
+  await fillRange(TODAY, { start: 480, end: 600 }, 'scroll')
+  await updateSettings({ names: { life: '家務' }, goalHours: null })
+  const source = JSON.stringify(await createBackup(123))
+  const days = await db.days.toArray()
+
+  await db.days.clear()
+  await updateSettings({ names: {}, goalHours: 5 })
+  await restoreBackup(parseBackup(source))
+
+  expect(await db.days.toArray()).toEqual(days)
+  expect(await getSettings()).toMatchObject({ names: { life: '家務' }, goalHours: null })
+  expect(await getLastBackupAt()).toBe(123)
+})
+
+test('拒絕有問題的備份檔', async () => {
+  await openDay(TODAY, now)
+  const good = await createBackup()
+  const broken = (changes: object) => () => parseBackup(JSON.stringify({ ...good, ...changes }))
+  const day = (segments: unknown[]) => ({ days: [{ date: TODAY, edited: true, segments }] })
+
+  expect(() => parseBackup('{"app":')).toThrow('不完整')
+  expect(broken({ app: 'speak-up' })).toThrow('不是 day-ribbon')
+  expect(broken({ version: 2 })).toThrow('版本')
+  expect(broken(day([sleep(0, 480), sleep(450, 600)]))).toThrow('時間紀錄')
+  expect(broken(day([sleep(0, 45)]))).toThrow('時間紀錄')
+  expect(broken(day([{ start: 0, end: 60, category: 'nope' }]))).toThrow('時間紀錄')
+  expect(broken({ days: [good.days[0], good.days[0]] })).toThrow('時間紀錄')
+  expect(broken({ settings: { ...good.settings, goalHours: -1 } })).toThrow('設定')
+})
