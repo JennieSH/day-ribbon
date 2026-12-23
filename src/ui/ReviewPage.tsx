@@ -1,5 +1,6 @@
 import type { Settings } from '../data/db'
 import type { DateKey } from '../domain/date'
+import type { Running } from '../domain/running'
 import { HistoryPage } from './HistoryPage'
 import { WeekPage } from './WeekPage'
 
@@ -12,6 +13,7 @@ type Props = {
   date: DateKey
   now: Date
   settings: Settings
+  running: Running | null
   onDate: (date: DateKey) => void
   onOpenDay: (date: DateKey) => void
 }
@@ -29,7 +31,7 @@ export function ReviewPage({ view, onView, ...props }: Props) {
       {view === 'week' ? (
         <WeekPage {...props} />
       ) : (
-        <HistoryPage now={props.now} names={props.settings.names} onOpenDay={props.onOpenDay} />
+        <HistoryPage now={props.now} names={props.settings.names} running={props.running} onOpenDay={props.onOpenDay} />
       )}
     </>
   )

@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { db } from '../data/db'
 import { CATEGORY_IDS, nameOf, type Category, type Names } from '../domain/categories'
 import { addDays, elapsedMinutes, homeDate, shortDate, type DateKey } from '../domain/date'
+import { showRunning, type Running } from '../domain/running'
 import { hours, totals } from '../domain/segments'
 import { drawHistory, historyHeight, rowAt, rowHeight, type HistoryDay } from './historyCanvas'
 
-type Props = { now: Date; names: Names; onOpenDay: (date: DateKey) => void }
+type Props = { now: Date; names: Names; running: Running | null; onOpenDay: (date: DateKey) => void }
 
-export function HistoryPage({ now, names, onOpenDay }: Props) {
+export function HistoryPage({ now, names, running, onOpenDay }: Props) {
   const records = useLiveQuery(() => db.days.orderBy('date').toArray())
   const [focus, setFocus] = useState<Category | null>(null)
 
@@ -18,9 +19,9 @@ export function HistoryPage({ now, names, onOpenDay }: Props) {
     const last = records.at(-1)!.date > homeDate(now) ? records.at(-1)!.date : homeDate(now)
     const result: HistoryDay[] = []
     for (let date = records[0]!.date; date <= last; date = addDays(date, 1))
-      result.push({ date, segments: byDate.get(date) ?? [], elapsed: elapsedMinutes(date, now) })
+      result.push({ date, segments: showRunning(byDate.get(date) ?? [], date, running, now), elapsed: elapsedMinutes(date, now) })
     return result
-  }, [records, now])
+  }, [records, running, now])
 
   if (!records) return null
   if (days.length === 0)

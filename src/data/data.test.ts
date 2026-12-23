@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import { createBackup, parseBackup, restoreBackup } from './backup'
 import { applyTemplate, fillRange, openDay, replaceSegment } from './days'
-import { db, getLastBackupAt, getSettings, updateSettings } from './db'
+import { db, getLastBackupAt, getRunning, getSettings, updateSettings } from './db'
+import { finishAt, switchTo } from './running'
 
 // 2027-01-06 是週三
 const now = new Date(2027, 0, 6, 22)
@@ -86,4 +87,34 @@ test('拒絕有問題的備份檔', async () => {
   expect(broken(day([{ start: 0, end: 60, category: 'nope' }]))).toThrow('時間紀錄')
   expect(broken({ days: [good.days[0], good.days[0]] })).toThrow('時間紀錄')
   expect(broken({ settings: { ...good.settings, goalHours: -1 } })).toThrow('設定')
+})
+
+test('點下一個時，前一個自動存檔', async () => {
+  await switchTo('work', new Date(2027, 0, 6, 9))
+  await switchTo('scroll', new Date(2027, 0, 6, 12))
+  await switchTo(null, new Date(2027, 0, 6, 13))
+  expect((await db.days.get(TODAY))?.segments).toEqual([
+    sleep(0, 480),
+    { start: 540, end: 720, category: 'work' },
+    { start: 720, end: 780, category: 'scroll' },
+  ])
+  expect(await getRunning()).toBeNull()
+})
+
+test('跨午夜時，隔天仍會帶入睡覺', async () => {
+  await switchTo('scroll', new Date(2027, 0, 6, 23))
+  await switchTo(null, new Date(2027, 0, 7, 1))
+  expect((await db.days.get(TODAY))?.segments.at(-1)).toEqual({ start: 1380, end: 1440, category: 'scroll' })
+  expect((await db.days.get('2027-01-07'))?.segments).toEqual([{ start: 0, end: 60, category: 'scroll' }, sleep(60, 480)])
+})
+
+test('忘了切換時不自動填滿，補上時間才存', async () => {
+  await openDay(TODAY, now)
+  await switchTo('work', new Date(2027, 0, 6, 9))
+  await finishAt(660)
+  expect((await db.days.get(TODAY))?.segments.at(-1)).toEqual({ start: 540, end: 660, category: 'work' })
+
+  await switchTo('work', new Date(2027, 0, 6, 12))
+  await switchTo(null, new Date(2027, 0, 6, 20))
+  expect((await db.days.get(TODAY))?.segments).toHaveLength(2)
 })

@@ -7,13 +7,15 @@ type Props = {
   gap: Range
   elapsed: number
   names: Names
+  /** 類別已知，只問結束時間 */
+  preset?: Category
   onFill: (range: Range, category: Category) => void
   onSkip: () => void
 }
 
 /** 補一段空白：先選類別，再選做到幾點 */
-export function FillPanel({ gap, elapsed, names, onFill, onSkip }: Props) {
-  const [category, setCategory] = useState<Category>()
+export function FillPanel({ gap, elapsed, names, preset, onFill, onSkip }: Props) {
+  const [category, setCategory] = useState(preset)
 
   if (!category)
     return (
@@ -33,18 +35,23 @@ export function FillPanel({ gap, elapsed, names, onFill, onSkip }: Props) {
   // 空白包含現在時，最常用的是「到現在」，不是到午夜
   const isNow = nowEnd < gap.end
   const suggested = isNow ? nowEnd : gap.end
-  const ends = Array.from({ length: (gap.end - gap.start) / STEP }, (_, i) => gap.start + (i + 1) * STEP)
+  const ends = Array.from({ length: Math.max(0, gap.end - gap.start) / STEP }, (_, i) => gap.start + (i + 1) * STEP)
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>{nameOf(category, names)}到幾點？</h2>
-        <button className="quiet" onClick={() => setCategory(undefined)}>
-          重選
+        <h2>
+          {preset && `${clock(gap.start)} 開始的`}
+          {nameOf(category, names)}到幾點？
+        </h2>
+        <button className="quiet" onClick={preset ? onSkip : () => setCategory(undefined)}>
+          {preset ? '不記' : '重選'}
         </button>
       </div>
-      <button className={`suggested ${category}`} onClick={() => fill(suggested)}>
-        {isNow ? '到現在' : '整段都是，到'} {clock(suggested)}
-      </button>
+      {suggested > gap.start && (
+        <button className={`suggested ${category}`} onClick={() => fill(suggested)}>
+          {isNow ? '到現在' : '整段都是，到'} {clock(suggested)}
+        </button>
+      )}
       <div className="times">
         {ends
           .filter((end) => end !== suggested)

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Names } from '../domain/categories'
 import type { DateKey } from '../domain/date'
+import type { Running } from '../domain/running'
 import type { Routine, Segment } from '../domain/segments'
 
 /** edited 為 false 代表內容還是範本原樣，沒有自己改過 */
@@ -14,7 +15,7 @@ export type Settings = {
   goalHours: number | null
 }
 
-type Meta = { key: 'app'; settings?: Settings; lastBackupAt?: number }
+type Meta = { key: 'app'; settings?: Settings; lastBackupAt?: number; running?: Running | null }
 
 // GitHub Pages 上的專案共用同一個網域，資料庫名稱要獨立
 export const db = new Dexie('day-ribbon') as Dexie & {
@@ -40,4 +41,6 @@ export const updateSettings = (changes: Partial<Settings>) =>
   })
 
 export const getLastBackupAt = async () => (await getMeta()).lastBackupAt ?? null
+export const getRunning = async () => (await getMeta()).running ?? null
+export const setRunning = (running: Running | null) => updateMeta({ running })
 export const setLastBackupAt = (lastBackupAt: number) => updateMeta({ lastBackupAt })

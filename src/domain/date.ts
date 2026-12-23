@@ -29,6 +29,8 @@ export function addDays(key: DateKey, days: number): DateKey {
   return fromUtc(d)
 }
 
+export const daysBetween = (from: DateKey, to: DateKey) => (toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000
+
 /** 打開 App 時預設要看的日期 */
 export const homeDate = (now: Date): DateKey =>
   now.getHours() < DAY_SWITCH_HOUR ? addDays(calendarDate(now), -1) : calendarDate(now)

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { getSettings } from '../data/db'
+import { getRunning, getSettings } from '../data/db'
 import { homeDate, type DateKey } from '../domain/date'
 import { DayPage } from './DayPage'
 import { ReviewPage, type ReviewView } from './ReviewPage'
@@ -20,6 +20,7 @@ export function App() {
   // 沒有指定日期時跟著今天走，App 開著過夜也會換日
   const [picked, setPicked] = useState<DateKey | null>(null)
   const settings = useLiveQuery(getSettings)
+  const running = useLiveQuery(getRunning)
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
@@ -39,7 +40,7 @@ export function App() {
     show('day')
   }
 
-  if (!settings) return null
+  if (!settings || running === undefined) return null
   return (
     <>
       <main>
@@ -49,10 +50,10 @@ export function App() {
           </p>
         )}
         {page === 'day' && (
-          <DayPage key={date} date={date} now={now} names={settings.names} onDate={goTo} onBackup={() => show('settings')} />
+          <DayPage key={date} date={date} now={now} names={settings.names} running={running} onDate={goTo} onBackup={() => show('settings')} />
         )}
         {page === 'review' && (
-          <ReviewPage view={view} onView={setView} date={date} now={now} settings={settings} onDate={goTo} onOpenDay={openDay} />
+          <ReviewPage view={view} onView={setView} date={date} now={now} settings={settings} running={running} onDate={goTo} onOpenDay={openDay} />
         )}
         {page === 'settings' && <SettingsPage settings={settings} />}
       </main>

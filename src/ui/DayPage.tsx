@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { applyTemplate, fillRange, openDay, replaceSegment } from '../data/days'
-import { db, getLastBackupAt } from '../data/db'
+import { db, getLastBackupAt, setRunning } from '../data/db'
+import { finishAt, switchTo } from '../data/running'
 import type { Names } from '../domain/categories'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, type DateKey } from '../domain/date'
-import { blankMinutes, hours, openGaps, totals, withGaps, type Range, type Segment } from '../domain/segments'
+import { isStale, showRunning, type Running } from '../domain/running'
+import { blankMinutes, DAY, hours, openGaps, totals, roundUp, withGaps, type Range, type Segment } from '../domain/segments'
 import { EditPanel } from './EditPanel'
 import { FillPanel } from './FillPanel'
 import { Legend } from './Legend'
+import { NowBar, NowPicker } from './NowPanel'
 import { Ring } from './Ring'
 
 const BACKUP_EVERY = 7
@@ -16,14 +19,16 @@ type Props = {
   date: DateKey
   now: Date
   names: Names
+  running: Running | null
   onDate: (date: DateKey) => void
   onBackup: () => void
 }
 
-export function DayPage({ date, now, names, onDate, onBackup }: Props) {
+export function DayPage({ date, now, names, running, onDate, onBackup }: Props) {
   const [ready, setReady] = useState(false)
   const [editing, setEditing] = useState<Segment | null>(null)
   const [skipped, setSkipped] = useState<number[]>([])
+  const [choosing, setChoosing] = useState(false)
   const [replay, setReplay] = useState(0)
 
   const home = homeDate(now)
@@ -46,7 +51,8 @@ export function DayPage({ date, now, names, onDate, onBackup }: Props) {
   if (!data || !ready) return null
 
   const { day, previous, first, lastBackupAt } = data
-  const segments = day?.segments ?? []
+  const live = (segments: Segment[]) => showRunning(segments, date, running, now)
+  const segments = live(day?.segments ?? [])
   const elapsed = elapsedMinutes(date, now)
   const minutes = totals(segments)
   const gap = openGaps(segments, elapsed).find((g) => !skipped.includes(g.start))
@@ -59,9 +65,14 @@ export function DayPage({ date, now, names, onDate, onBackup }: Props) {
     const next = await change
     setEditing(null)
     // 補完最後一段空白才重播
-    if (gap && openGaps(next, elapsed).length === 0) setReplay((n) => n + 1)
+    if (gap && openGaps(live(next), elapsed).length === 0) setReplay((n) => n + 1)
   }
+  const forgotten = date === home && running && isStale(running, now) ? running : null
   const select = (slot: Range & { category: Segment['category'] | null }) => {
+    // 正在做的那段還沒存檔，不能修改
+    const saved = day?.segments.some((s) => s.start === slot.start && s.end === slot.end && s.category === slot.category)
+    if (slot.category && !saved) return
+    setChoosing(false)
     if (slot.category) return setEditing({ ...slot, category: slot.category })
     // 點空白就從那一段開始補，前面的先跳過
     setEditing(null)
@@ -93,7 +104,30 @@ export function DayPage({ date, now, names, onDate, onBackup }: Props) {
           帶入固定作息
         </button>
       )}
-      {editing ? (
+      {date === home && !forgotten && !editing && !choosing && (
+        <NowBar running={running} names={names} onChoose={() => setChoosing(true)} onStop={() => switchTo(null, new Date())} />
+      )}
+      {forgotten ? (
+        <FillPanel
+          gap={{ start: forgotten.start, end: roundUp(elapsedMinutes(forgotten.date, now)) }}
+          elapsed={DAY}
+          names={names}
+          preset={forgotten.category}
+          onFill={({ end }) => finishAt(end)}
+          onSkip={() => setRunning(null)}
+        />
+      ) : choosing ? (
+        <NowPicker
+          running={running}
+          names={names}
+          onPick={(category) => {
+            setChoosing(false)
+            // 選到正在做的事，就繼續做
+            if (category !== running?.category) void switchTo(category, new Date())
+          }}
+          onCancel={() => setChoosing(false)}
+        />
+      ) : editing ? (
         <EditPanel
           key={`${editing.start}-${editing.end}`}
           segment={editing}

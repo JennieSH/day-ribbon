@@ -141,6 +141,10 @@ h3 { font-size: 16px; font-weight: 600; }
 .categories { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .categories button { min-height: 52px; padding: 4px; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .categories [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--ink); }
+.now { margin: 4px 0 12px; }
+.running { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.running button:first-of-type { margin-left: auto; }
+.running .quiet { margin-right: -16px; }
 .suggested { min-height: 52px; font-weight: 600; }
 .times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .times button { padding: 0; font-variant-numeric: tabular-nums; }

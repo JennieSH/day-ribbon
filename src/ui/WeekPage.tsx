@@ -3,6 +3,7 @@ import { db, type Settings } from '../data/db'
 import { nameOf } from '../domain/categories'
 import { compareWeeks } from '../domain/compare'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, weekOf, type DateKey } from '../domain/date'
+import { showRunning, type Running } from '../domain/running'
 import { blankMinutes, DAY, hours, totals, withGaps, workdays, type Segment } from '../domain/segments'
 import { Legend } from './Legend'
 
@@ -30,11 +31,12 @@ type Props = {
   date: DateKey
   now: Date
   settings: Settings
+  running: Running | null
   onDate: (date: DateKey) => void
   onOpenDay: (date: DateKey) => void
 }
 
-export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
+export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Props) {
   const { names, goalHours } = settings
   const week = weekOf(date)
   const [monday, sunday] = [week[0]!, week[6]!]
@@ -43,7 +45,7 @@ export function WeekPage({ date, now, settings, onDate, onOpenDay }: Props) {
 
   const today = calendarDate(now)
   const isThisWeek = week.includes(homeDate(now))
-  const segmentsOf = (key: DateKey) => days.find((d) => d.date === key)?.segments ?? []
+  const segmentsOf = (key: DateKey) => showRunning(days.find((d) => d.date === key)?.segments ?? [], key, running, now)
   const minutes = totals(week.flatMap(segmentsOf))
   const blank = week.reduce((sum, key) => sum + blankMinutes(segmentsOf(key), elapsedMinutes(key, now)), 0)
   const scrollDays = workdays(minutes.scroll)
