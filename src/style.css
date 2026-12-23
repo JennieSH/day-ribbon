@@ -165,7 +165,6 @@ h3 { font-size: 16px; font-weight: 600; }
 .legend li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .legend b { margin-left: auto; font-weight: 600; }
 .swatch { flex: none; width: 12px; height: 12px; border-radius: 3px; }
-.swatch.scroll { height: 18px; }
 
 .focusable { gap: 0 24px; }
 .focusable button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; background: none; }
