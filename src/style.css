@@ -8,6 +8,7 @@
   --sleep: #36426f;
   --work: #3d83d1;
   --english: #1fa9b5;
+  --reading: #c5b3f0;
   --job: #1c875a;
   --scroll: #ff4026;
   --leisure: #f0b52e;
@@ -16,6 +17,7 @@
   --on-sleep: #fff;
   --on-work: #fff;
   --on-english: #191919;
+  --on-reading: #191919;
   --on-job: #fff;
   --on-scroll: #191919;
   --on-leisure: #191919;
@@ -33,6 +35,7 @@
   --sleep: #4c5b96;
   --work: #4a92e2;
   --english: #35aebb;
+  --reading: #c9b8f5;
   --job: #2c9a69;
   --scroll: #ff5138;
   --leisure: #e6ad2c;
@@ -138,7 +141,7 @@ h3 { font-size: 16px; font-weight: 600; }
 .panel { display: grid; gap: 10px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .panel-head .quiet { margin-right: -16px; }
-.categories { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .categories button { min-height: 52px; padding: 4px; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .categories [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--ink); }
 .now { margin: 4px 0 12px; }
@@ -219,6 +222,7 @@ main > section:not(.panel) > h2 { margin-bottom: 8px; }
 .sleep { background-color: var(--sleep); color: var(--on-sleep); }
 .work { background-color: var(--work); color: var(--on-work); }
 .english { background-color: var(--english); color: var(--on-english); }
+.reading { background-color: var(--reading); color: var(--on-reading); }
 .job { background-color: var(--job); color: var(--on-job); }
 .scroll { background-color: var(--scroll); color: var(--on-scroll); }
 .leisure { background-color: var(--leisure); color: var(--on-leisure); }
