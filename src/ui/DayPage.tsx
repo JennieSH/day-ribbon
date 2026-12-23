@@ -84,10 +84,8 @@ export function DayPage({ date, now, names, onDate, onBackup }: Props) {
 
       <Ring slots={withGaps(segments)} elapsed={elapsed} names={names} selected={editing} replay={replay} onSelect={select}>
         <p className="soft">{names.scroll ?? '滑手機'}</p>
-        <p className="number">
-          {hours(minutes.scroll)}
-          <span className="unit">小時</span>
-        </p>
+        <p className="number">{hours(minutes.scroll)}</p>
+        <p className="soft">小時</p>
       </Ring>
 
       {!day && (
