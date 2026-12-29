@@ -1,83 +1,87 @@
 # day-ribbon
 
-**English** | [中文](README.zh.md)
+English | [繁體中文](README.zh-TW.md)
 
-Draws your 24 hours so you can see where the time goes.
+Draws your 24 hours as a ring, so you can see where the time went, including the hours lost to scrolling on your phone. It is for anyone who wants an honest picture of their day without filling in a timesheet.
 
-Add it to your iPhone Home Screen and use it offline. There is no backend, and your records stay on your phone.
+## Highlights
+
+- **See the whole day at once.** Every half hour has a place on the ring, and scrolling sticks out so you can't miss it.
+- **Little to type.** Your routine is filled in for you. For the gaps, pick a category and an end time.
+- **Spot the pattern.** Compare this week with last week, track weekly goals, or look at every day since you started, stacked as ribbons.
+- **Private and offline.** No account and no server. Your records stay on your phone.
+
+## Screenshots
 
 | Day | Week | History | Dark mode |
 |---|---|---|---|
-| ![Day ring with hours spent scrolling in the center](docs/day-en.png) | ![Ribbons for the seven days of the week, with weekly goals](docs/week-en.png) | ![Sixty days of ribbons stacked together](docs/history-en.png) | ![Day ring in dark mode](docs/day-dark-en.png) |
+| ![Day ring with hours spent scrolling in the center](docs/screenshots/day-en.png) | ![Ribbons for the days of the week, with a weekly goal](docs/screenshots/week-en.png) | ![Sixty days of ribbons stacked together](docs/screenshots/history-en.png) | ![Day ring in dark mode](docs/screenshots/day-dark-en.png) |
 
 The screenshots use made-up data.
 
-## How to use it
+## Getting started
 
-- **Day**: a 24-hour ring, with the hours you spent scrolling on your phone in the center. Your routine is filled in automatically. For each remaining gap, pick a category, then pick when it ended. Tap any block on the ring to edit it.
-  Use “Start now…” to record as you go: pick a category to start, and switching to the next one ends the previous one.
-- **Review / Week**: ribbons for the seven days, total scrolling time and progress on weekly goals. Tap a day to open its ring.
-- **Review / History**: every day since you started, one ribbon per day. Tap a category to show only that one, or tap a day to open its ring.
-- **Settings**: weekday and weekend routines, weekly goals, appearance (dark mode), language, category names and backup.
+day-ribbon is a web app. To publish your own copy, see the [development notes](docs/DEVELOPMENT.md#deployment).
 
-The interface is available in Chinese and English, and follows your phone's language the first time you open it. Custom category names are shared by both languages. CSV headers use the current language.
+1. Open the site in Safari on your iPhone, tap the Share button and choose **Add to Home Screen**.
+2. From then on, always open it from the Home Screen. Safari and the Home Screen app don't share data.
+3. In **Settings**, set your **Routine** for weekdays and weekends.
+4. Go to **Day** and fill in the first gap.
 
-Scrolling or leisure? If you meant to do it, it's leisure. If you only noticed afterwards, it's scrolling.
+The app is in English and Chinese. It follows your phone's language at first, and you can switch in **Settings**.
 
-## How recording works
+## Using the app
 
-- Each slot is 30 minutes, and a day runs from 0:00 to 24:00. If you open the app before 4 a.m., it shows yesterday by default.
-- Your routine is filled in automatically only for today and yesterday. Earlier days you never opened stay blank, and you can tap “Fill in my routine” for them.
-- When you change your routine, today updates too if you haven't recorded anything yet. Earlier days stay the same.
-- A routine block that ends before it starts runs past midnight. It is split into the early morning and late night of the same day.
-- “Start now…” rounds to the nearest half hour, and anything too short is not kept. When it ends, it replaces whatever was recorded in that time. After more than 4 hours without switching, the app assumes you forgot and asks for the end time when you next open it.
-- Times follow the local clock, with no time zone stored. Old records don't move when you change time zones, and every day is drawn as 24 hours.
-- The scrolling comparison with last week counts both weeks only up to the same day and time. It is hidden if more than 20% of either week is unrecorded.
-- 8 hours count as 1 workday. Totals under 4 hours are not converted.
+**Day**
+- For each gap, pick a category, then pick when it ended.
+- Tap any block on the ring to change its time or category, or to clear it.
+- To record as you go, tap **Start now…** and pick a category. Tap **Switch** when you move on, and the previous activity ends by itself.
+
+**Review**
+- **Week** shows seven ribbons, your total scrolling time, how it compares with last week, and progress on your weekly goals. Tap a day to open its ring.
+- **History** shows one ribbon for every day since you started. Tap a category to see only that one, or tap a ribbon to open that day.
+
+**Settings**
+- Change your routine, weekly goals, appearance, language and category names.
+- Back up, restore, or use **Export CSV** to analyze your records in Google Sheets or Excel.
+
+## Keep your data safe
+
+**Removing the app from the Home Screen or changing phones erases your data.** A backup is the only way to get it back.
+
+- **Back up**: go to **Settings**, tap **Back up now**, choose **Save to Files** and save to iCloud Drive. After 7 days without a backup, the Day page reminds you.
+- **Restore**: go to **Settings**, tap **Restore…**, check the dates, then tap **Replace with backup**. This replaces everything currently in the app.
+- A CSV file can't be used to restore.
+- Backups and CSV files contain your personal schedule, so be careful where you share them.
+
+## FAQ
+
+**Is it scrolling or leisure?**
+If you meant to do it, it's leisure. If you only noticed afterwards, it's scrolling.
+
+**Why does it show yesterday after midnight?**
+Before 4 a.m. the app opens on yesterday, so you can finish the day before going to sleep.
+
+**Why are some older days blank?**
+Your routine is filled in automatically only for today and yesterday. On an older day, tap **Fill in my routine**.
+
+**What if I forget to switch activities?**
+After more than 4 hours, the app assumes you forgot and asks when the activity ended.
+
+**Why is there no comparison with last week?**
+It is hidden when more than 20% of the time in either week is unrecorded, because the result would be misleading.
+
+**Which devices has it been tested on?**
+The current version has been checked in Chrome on a Mac at phone size. It is designed for iPhone, but this version has not been confirmed on one yet.
+
+## Under the hood
+
+- **React and TypeScript, with no backend.** Records are stored in the browser's IndexedDB through Dexie. Restoring a backup either completes fully or changes nothing.
+- **Works offline as a PWA.** Updates wait until you tap **Update**, so a reload never interrupts you while recording.
+- **Hand-drawn visuals.** The ring is SVG and the history view is Canvas, with no chart library.
+- **Two languages, checked by the compiler.** All text lives in one typed file, so a missing translation fails the build.
+- **Tests where mistakes hurt most.** Time calculations, week comparison, and backup and restore are covered by Vitest, and every deployment runs the tests first.
 
 ## Development
 
-Requires Node.js 22 or later.
-
-```bash
-npm install
-npm run dev        # develop with live updates
-npm test           # run the tests
-npm run build      # type-check and build to dist/
-npm run preview    # serve the build locally; use this to test offline support
-```
-
-## Deployment
-
-Pushing to `main` makes GitHub Actions test, build and deploy to GitHub Pages.
-
-The first time, go to Settings → Pages in the repo and set Source to “GitHub Actions”.
-
-After a deployment, open the app and tap “Update” when it says “New version available”.
-
-## Backup and restore
-
-**Removing the app from the Home Screen or changing phones erases your data.** Safari and the Home Screen app don't share data either, so always open it from the Home Screen.
-
-- Back up: Settings → “Back up now” → choose “Save to Files” in the share sheet → iCloud Drive. The Day page reminds you after 7 days without a backup.
-- Restore: Settings → “Restore…”, check the dates on both sides, then tap “Replace with backup”. This replaces all current data.
-- Settings → “Export CSV” writes one row per block, for analysis in Google Sheets or Excel. It can't be used to restore.
-- Backup files and CSVs contain your personal schedule. Don't put them in the repo.
-
-## Code structure
-
-| Location | Contents |
-|---|---|
-| `src/domain/` | Categories and the logic for dates, time blocks and week comparison. No UI or database code |
-| `src/data/` | IndexedDB, filling in routines, backup and restore |
-| `src/ui/` | The interface |
-| `src/i18n.ts` | All Chinese and English text, including default category names |
-
-## Before you change the code
-
-- Category ids are stored in the records on people's phones, so don't change them after release. Names and colors can change: names are in `src/i18n.ts`, colors at the top of `src/style.css`.
-- All interface text goes in `src/i18n.ts`, in both languages. If one is missing, `npm run typecheck` fails.
-- The README has a Chinese and an English version. When you change one, change the other. English screenshots end in `-en`.
-- When you change the data format, update both the version in `src/data/db.ts` and the checks in `src/data/backup.ts`, so that old backups can still be restored.
-- Projects on GitHub Pages share one domain, so the database name `day-ribbon` must not clash with other projects.
-- Sharing, offline use and persistent storage on iPhone only work over HTTPS. You can't test them through a local network address.
+Setup, code structure, deployment and the full recording rules are in the [development notes](docs/DEVELOPMENT.md).
