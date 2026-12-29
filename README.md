@@ -42,6 +42,7 @@ The app is in English and Chinese. It follows your phone's language at first, an
 **Settings**
 - Change your routine, weekly goals, appearance, language and category names.
 - Back up, restore, or use **Export CSV** to analyze your records in Google Sheets or Excel.
+- **Clear all data** deletes every record and setting and starts over. You can back up first.
 
 ## Keep your data safe
 

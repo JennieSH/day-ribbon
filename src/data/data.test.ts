@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, expect, test } from 'vitest'
-import { createBackup, parseBackup, restoreBackup } from './backup'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { backupFileName, clearAllData, createBackup, parseBackup, restoreBackup } from './backup'
 import { applyTemplate, fillRange, openDay, replaceSegment } from './days'
 import { db, DEFAULT_SETTINGS, getLastBackupAt, getRunning, getSettings, updateGoals, updateSettings } from './db'
 import { finishAt, switchTo } from './running'
@@ -14,6 +14,7 @@ const sleep = (start: number, end: number) => ({ start, end, category: 'sleep' a
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
 })
+afterEach(() => vi.unstubAllGlobals())
 
 test('打開今天會帶入睡覺 00:00 到 08:00', async () => {
   await openDay(TODAY, now)
@@ -87,6 +88,50 @@ test('拒絕有問題的備份檔', async () => {
   expect(broken(day([{ start: 0, end: 60, category: 'nope' }]))).toThrow('時間紀錄')
   expect(broken({ days: [good.days[0], good.days[0]] })).toThrow('時間紀錄')
   expect(broken({ settings: { ...good.settings, goals: { job: -1 } } })).toThrow('設定')
+  expect(broken({ running: { date: TODAY, start: 45, category: 'work' } })).toThrow('時間紀錄')
+  expect(broken({ running: { date: TODAY, start: 60, category: 'nope' } })).toThrow('時間紀錄')
+})
+
+test('正在做的事也會備份，較早的備份檔沒有這一欄也能還原', async () => {
+  await switchTo('work', new Date(2027, 0, 6, 9))
+  const running = await getRunning()
+  const { running: saved, ...older } = await createBackup()
+  expect(saved).toEqual({ date: TODAY, start: 540, category: 'work' })
+
+  await restoreBackup(parseBackup(JSON.stringify(older)))
+  expect(await getRunning()).toBeNull()
+  await restoreBackup(parseBackup(JSON.stringify({ ...older, running })))
+  expect(await getRunning()).toEqual(running)
+})
+
+test('清空後回到初始狀態，不動其他專案的 localStorage，再還原會完全相同', async () => {
+  const storage = Object.assign(
+    Object.create({
+      removeItem(this: Record<string, unknown>, key: string) {
+        delete this[key]
+      },
+    }),
+    { 'day-ribbon:theme': 'dark', 'day-ribbon:language': 'en', 'speak-up:voice': 'x' },
+  )
+  vi.stubGlobal('localStorage', storage)
+  await openDay(TODAY, now)
+  await updateSettings({ names: { life: '家務' } })
+  await switchTo('work', now)
+  const before = await createBackup(123)
+
+  await clearAllData()
+  expect(await db.days.count()).toBe(0)
+  expect(await getSettings()).toEqual(DEFAULT_SETTINGS)
+  expect(await getRunning()).toBeNull()
+  expect(await getLastBackupAt()).toBeNull()
+  expect(Object.keys(storage)).toEqual(['speak-up:voice'])
+
+  await restoreBackup(parseBackup(JSON.stringify(before)))
+  expect(await createBackup(123)).toEqual(before)
+})
+
+test('備份檔名含日期和時間', () => {
+  expect(backupFileName(new Date(2027, 0, 6, 9, 5))).toBe('day-ribbon-backup-20270106-0905.txt')
 })
 
 test('點下一個時，前一個自動存檔', async () => {

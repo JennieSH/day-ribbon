@@ -6,6 +6,7 @@
   --ink2: #5f5f5f;
   --line: #dfdfdf;
   --hatch: #b3b3b3;
+  --danger: #c92a2a;
   --sleep: #36426f;
   --work: #3d83d1;
   --english: #1fa9b5;
@@ -37,6 +38,7 @@
   --ink2: #a0a9c0;
   --line: #2a3350;
   --hatch: #4a5579;
+  --danger: #d63939;
   --sleep: #4c5b96;
   --work: #4a92e2;
   --english: #35aebb;
@@ -122,6 +124,7 @@ input:not([type='file']) {
 .delete svg { width: 20px; stroke: var(--ink); }
 :focus-visible { outline: 3px solid var(--work); outline-offset: 2px; }
 .primary { background: var(--ink); color: var(--bg); }
+.danger { background: var(--danger); color: #fff; font-weight: 600; }
 .quiet { background: none; color: var(--ink2); }
 .wide { width: 100%; margin-top: 12px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -280,6 +283,19 @@ main > section:not(.panel) > h2 { margin-bottom: 8px; }
 .data-row button { flex: none; }
 .data-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .data-group [role='status']:not(:empty) { margin-top: 12px; }
+dialog {
+  width: min(350px, calc(100% - 40px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--ink);
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog ul { display: grid; gap: 6px; margin-top: 12px; padding-left: 20px; }
+dialog p:not(:empty) { margin-top: 12px; }
+.dialog-actions { display: grid; gap: 8px; margin-top: 16px; }
 /* 原生的檔案按鈕不能改文字，所以藏起來，用外面的 label 當按鈕 */
 .file { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 10px; background: var(--line); cursor: pointer; }
 .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }

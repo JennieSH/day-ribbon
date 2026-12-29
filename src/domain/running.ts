@@ -1,9 +1,15 @@
-import type { Category } from './categories'
-import { addDays, calendarDate, daysBetween, type DateKey } from './date'
+import { isCategory, type Category } from './categories'
+import { addDays, calendarDate, daysBetween, isDateKey, type DateKey } from './date'
 import { DAY, setRange, STEP, type Range, type Segment } from './segments'
 
 /** 正在做的事。和紀錄一樣只存當地時鐘的日期和時間。 */
 export type Running = { date: DateKey; start: number; category: Category }
+
+export const isRunning = (v: unknown): v is Running => {
+  if (typeof v !== 'object' || v === null) return false
+  const { date, start, category } = v as Record<string, unknown>
+  return isDateKey(date) && typeof start === 'number' && start >= 0 && start < DAY && start % STEP === 0 && isCategory(category)
+}
 
 /** 超過這麼久沒切換，多半是忘了，不自動填滿 */
 const MAX_MINUTES = 240

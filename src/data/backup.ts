@@ -1,8 +1,9 @@
 import { GOAL_IDS, isCategory } from '../domain/categories'
-import { isDateKey } from '../domain/date'
+import { calendarDate, isDateKey } from '../domain/date'
+import { isRunning, type Running } from '../domain/running'
 import { isOrdered, isRoutine, isSegment } from '../domain/segments'
 import { t } from '../i18n'
-import { db, getSettings, upgradeSettings, type DayRecord, type Settings } from './db'
+import { db, getRunning, getSettings, upgradeSettings, type DayRecord, type Settings } from './db'
 
 export type Backup = {
   app: 'day-ribbon'
@@ -10,6 +11,8 @@ export type Backup = {
   exportedAt: number
   days: DayRecord[]
   settings: Settings
+  /** 正在做的事。較早的備份檔沒有這一欄。 */
+  running: Running | null
 }
 
 export const createBackup = (now = Date.now()): Promise<Backup> =>
@@ -19,7 +22,14 @@ export const createBackup = (now = Date.now()): Promise<Backup> =>
     exportedAt: now,
     days: await db.days.toArray(),
     settings: await getSettings(),
+    running: await getRunning(),
   }))
+
+/** 分享選單不一定接受 .json，所以用 .txt */
+export function backupFileName(now: Date) {
+  const time = [now.getHours(), now.getMinutes()].map((n) => String(n).padStart(2, '0')).join('')
+  return `day-ribbon-backup-${calendarDate(now).replaceAll('-', '')}-${time}.txt`
+}
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -57,7 +67,9 @@ export function parseBackup(source: string): Backup {
     throw new Error(t.backupErrors.days)
   const settings = isObject(data.settings) && upgradeSettings(data.settings)
   if (!isSettings(settings)) throw new Error(t.backupErrors.settings)
-  return { ...data, settings } as Backup
+  const running = data.running ?? null
+  if (running !== null && !isRunning(running)) throw new Error(t.backupErrors.days)
+  return { ...data, settings, running } as Backup
 }
 
 /** 完整覆蓋。放在同一個 transaction，中途失敗會整個取消，保留原本的資料。 */
@@ -65,5 +77,14 @@ export const restoreBackup = (backup: Backup) =>
   db.transaction('rw', db.days, db.meta, async () => {
     await db.days.clear()
     await db.days.bulkAdd(backup.days)
-    await db.meta.put({ key: 'app', settings: backup.settings, lastBackupAt: backup.exportedAt })
+    await db.meta.put({ key: 'app', settings: backup.settings, lastBackupAt: backup.exportedAt, running: backup.running })
   })
+
+/** 回到第一次使用的狀態。同網域還有其他專案，只能刪 day-ribbon 自己的資料，不能用 localStorage.clear()。 */
+export async function clearAllData() {
+  await db.transaction('rw', db.days, db.meta, async () => {
+    await db.days.clear()
+    await db.meta.clear()
+  })
+  for (const key of Object.keys(localStorage)) if (key.startsWith('day-ribbon:')) localStorage.removeItem(key)
+}

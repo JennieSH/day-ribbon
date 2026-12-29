@@ -130,8 +130,17 @@ const zh = {
   exportCancelled: '已取消，沒有匯出。',
   persistence: '持久儲存',
   persisted: '已允許，系統不會自動清掉資料。',
-  notPersisted: '未允許，手機空間不足時資料可能被清掉。',
-  requestPersistence: '申請',
+  notPersisted: '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。',
+  clearData: '清空全部資料',
+  clearHelp: '刪除所有紀錄和設定，回到第一次使用的樣子。',
+  clearWarning: (summary: string) => [
+    `會刪掉全部紀錄（${summary}）、固定作息、目標和類別名稱。`,
+    '刪掉後只能用備份檔還原。',
+    '外觀和語言也會回到預設，備份檔不含這兩項。',
+  ],
+  clearStart: '清空',
+  clearBackupFirst: '先備份',
+  clearConfirm: '確定清空',
 
   csvHeader: ['日期', '星期', '開始', '結束', '類別', '時數'],
   backupErrors: {
@@ -276,8 +285,17 @@ const en: Messages = {
   exportCancelled: 'Cancelled. Nothing was exported.',
   persistence: 'Persistent storage',
   persisted: 'Allowed. The system won’t clear your data automatically.',
-  notPersisted: 'Not allowed. Your data may be cleared if the phone runs low on space.',
-  requestPersistence: 'Request',
+  notPersisted: 'Not allowed. Your data may be cleared if space runs low or you don’t open the app for a long time, so remember to back up.',
+  clearData: 'Clear all data',
+  clearHelp: 'Deletes all records and settings and starts over.',
+  clearWarning: (summary) => [
+    `This deletes all records (${summary}), your routine, goals and category names.`,
+    'Only a backup can bring them back.',
+    'Appearance and language also return to their defaults. Backups don’t include them.',
+  ],
+  clearStart: 'Clear',
+  clearBackupFirst: 'Back up first',
+  clearConfirm: 'Clear everything',
 
   csvHeader: ['Date', 'Weekday', 'Start', 'End', 'Category', 'Hours'],
   backupErrors: {

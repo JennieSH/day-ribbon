@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
-import { createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
+import { useRef, useState } from 'react'
+import { backupFileName, clearAllData, createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
 import { toCsv } from '../data/csv'
 import { getLastBackupAt, setLastBackupAt, updateGoals, updateSettings, type Settings } from '../data/db'
 import { CATEGORY_IDS, GOAL_IDS, goalsOf, nameOf, type Category, type Goals, type Names } from '../domain/categories'
@@ -13,7 +13,7 @@ import { Select } from './Select'
 import { shareFile } from './share'
 import { getTheme, setTheme, THEMES } from './theme'
 import { TimeSelect } from './TimeSelect'
-import { usePersistentStorage } from './usePersistentStorage'
+import { usePersisted } from './usePersistentStorage'
 
 export function SettingsPage({ settings }: { settings: Settings }) {
   const { names } = settings
@@ -215,39 +215,44 @@ function NameInput({ id, names }: { id: Category; names: Names }) {
 const formatTime = (time?: number | null) =>
   time ? new Date(time).toLocaleString(t.locale, { dateStyle: 'medium', timeStyle: 'short' }) : t.never
 
+type Area = 'backup' | 'export' | 'clear'
+
 function BackupSection() {
   const lastBackupAt = useLiveQuery(getLastBackupAt)
   // 先準備好內容，按下按鈕時才能立刻開分享選單
   const current = useLiveQuery(() => createBackup())
   const [incoming, setIncoming] = useState<Backup>()
-  const [message, setMessage] = useState('')
-  const storage = usePersistentStorage()
+  const clearDialog = useRef<HTMLDialogElement>(null)
+  // 結果顯示在按下按鈕的那一區，才不會落在畫面外
+  const [message, setMessage] = useState<{ area: Area; text: string }>()
+  const persisted = usePersisted()
 
-  const attempt = async (action: () => Promise<string>) => {
+  const attempt = async (action: () => Promise<string>, area: Area = 'backup') => {
     try {
-      setMessage(await action())
+      setMessage({ area, text: await action() })
     } catch (e) {
-      setMessage(t.failed(e instanceof Error ? e.message : String(e)))
+      setMessage({ area, text: t.failed(e instanceof Error ? e.message : String(e)) })
     }
   }
+  const status = (area: Area) => <p role="status">{message?.area === area && message.text}</p>
 
-  const backup = () =>
+  const backup = (area: Area) =>
     attempt(async () => {
-      const exportedAt = Date.now()
-      // 分享選單不一定接受 .json，所以用 .txt
-      const file = new File([JSON.stringify({ ...current, exportedAt })], `day-ribbon-backup-${calendarDate(new Date())}.txt`, {
-        type: 'text/plain',
-      })
-      if (!(await shareFile(file))) return t.backupCancelled
+      const now = new Date()
+      const exportedAt = now.getTime()
+      const file = new File([JSON.stringify({ ...current, exportedAt })], backupFileName(now), { type: 'text/plain' })
+      const result = await shareFile(file)
+      if (result === 'cancelled') return t.backupCancelled
       await setLastBackupAt(exportedAt)
-      return t.backupSent
-    })
+      // 下載時瀏覽器自己會顯示，也無法得知是否取消，所以不顯示結果
+      return result === 'downloaded' ? '' : t.backupSent
+    }, area)
 
   const exportCsv = () =>
     attempt(async () => {
       const file = new File([toCsv(current!.days, current!.settings.names)], `day-ribbon-${calendarDate(new Date())}.csv`, { type: 'text/csv' })
-      return (await shareFile(file)) ? t.exported : t.exportCancelled
-    })
+      return { shared: t.exported, cancelled: t.exportCancelled, downloaded: '' }[await shareFile(file)]
+    }, 'export')
 
   const describe = (b: Backup) => {
     // 換成不斷行的連字號，日期才不會拆成兩行
@@ -269,7 +274,7 @@ function BackupSection() {
           <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
         </div>
         <div className="data-actions">
-          <button className="primary" disabled={!current} onClick={backup}>
+          <button className="primary" disabled={!current} onClick={() => backup('backup')}>
             {t.backupNow}
           </button>
           <label className="file">
@@ -311,26 +316,76 @@ function BackupSection() {
             </div>
           </div>
         )}
-        <p role="status">{message}</p>
+        {status('backup')}
+      </div>
+
+      <div className="data-group">
+        <h3>{t.persistence}</h3>
+        <p className="soft">{persisted ? t.persisted : t.notPersisted}</p>
+      </div>
+
+      <div className="data-group">
+        <div className="data-row">
+          <div className="data-text">
+            <h3>{t.exportCsv}</h3>
+            <p className="soft">{t.exportHelp}</p>
+          </div>
+          <button disabled={!current?.days.length} onClick={exportCsv}>
+            {t.exportNow}
+          </button>
+        </div>
+        {status('export')}
       </div>
 
       <div className="data-group data-row">
         <div className="data-text">
-          <h3>{t.exportCsv}</h3>
-          <p className="soft">{t.exportHelp}</p>
+          <h3>{t.clearData}</h3>
+          <p className="soft">{t.clearHelp}</p>
         </div>
-        <button disabled={!current?.days.length} onClick={exportCsv}>
-          {t.exportNow}
+        <button
+          disabled={!current}
+          onClick={() => {
+            setMessage(undefined)
+            clearDialog.current?.showModal()
+          }}
+        >
+          {t.clearStart}
         </button>
       </div>
 
-      <div className="data-group data-row">
-        <div className="data-text">
-          <h3>{t.persistence}</h3>
-          <p className="soft">{storage.persisted ? t.persisted : t.notPersisted}</p>
+      <dialog ref={clearDialog} aria-labelledby="clear-title">
+        <h2 id="clear-title">{t.clearData}</h2>
+        {current && (
+          <ul>
+            {t.clearWarning(describe(current)).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        )}
+        <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
+        <div className="dialog-actions">
+          <button className="primary" onClick={() => backup('clear')}>
+            {t.clearBackupFirst}
+          </button>
+          <button
+            className="danger"
+            onClick={() =>
+              attempt(async () => {
+                await clearAllData()
+                // 重新載入，畫面和外觀、語言才會一起回到初始狀態
+                location.reload()
+                return ''
+              }, 'clear')
+            }
+          >
+            {t.clearConfirm}
+          </button>
+          <button className="quiet" onClick={() => clearDialog.current?.close()}>
+            {t.cancel}
+          </button>
         </div>
-        {storage.persisted === false && <button onClick={storage.request}>{t.requestPersistence}</button>}
-      </div>
+        {status('clear')}
+      </dialog>
     </section>
   )
 }

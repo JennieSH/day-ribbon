@@ -48,8 +48,8 @@ After a deployment, open the app and tap “Update” when it says “New versio
 
 - Category ids are stored in the records on people's phones, so don't change them after release. Names and colors can change: names are in `src/i18n.ts`, colors at the top of `src/style.css`.
 - All interface text goes in `src/i18n.ts`, in both languages. If one is missing, `npm run typecheck` fails.
-- When you change the data format, update both the version in `src/data/db.ts` and the checks in `src/data/backup.ts`, so that old backups can still be restored.
-- Projects on GitHub Pages share one domain, so the database name `day-ribbon` must not clash with other projects.
+- When you change the data format, update the checks in `src/data/backup.ts` so that old backups can still be restored. Give new fields a default, and raise the backup `version` only when older versions of the app can't read the new format. Raise the version in `src/data/db.ts` when tables or indexes change.
+- Projects on GitHub Pages share one domain, so the database is named `day-ribbon` and every localStorage key starts with `day-ribbon:`. Never call `localStorage.clear()`; it would erase other projects' data.
 - Sharing, offline use and persistent storage on iPhone only work over HTTPS. You can't test them through a local network address.
 - Don't put backup files or CSVs in the repo. They contain personal schedules.
 - The README has an English and a Traditional Chinese version. When you change one, change the other. Screenshots end in `-en` or `-zh`.

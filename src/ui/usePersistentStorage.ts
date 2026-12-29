@@ -23,7 +23,8 @@ export function useAutoPersistence() {
   }, [])
 }
 
-export function usePersistentStorage() {
+/** 設定頁顯示狀態用 */
+export function usePersisted() {
   const [persisted, setPersisted] = useState<boolean>()
   useEffect(() => {
     const onGranted = () => setPersisted(true)
@@ -31,5 +32,5 @@ export function usePersistentStorage() {
     void navigator.storage?.persisted?.().then(setPersisted)
     return () => removeEventListener(GRANTED, onGranted)
   }, [])
-  return { persisted, request: requestPersistence }
+  return persisted
 }
