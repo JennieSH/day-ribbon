@@ -28,7 +28,7 @@ const zh = {
   hourCount: (h: string) => `${h} 小時`,
 
   pages: { day: '單日', review: '回顧', settings: '設定' },
-  views: { week: '本週', history: '長卷' },
+  views: { week: '週', history: '長卷' },
   themes: { system: '跟隨系統', light: '淺色', dark: '深色' },
 
   cancel: '取消',
@@ -48,6 +48,7 @@ const zh = {
   fillYesterday: (h: string) => `補昨天的空白（${h} 小時）`,
   backupDue: (days: number) => `超過 ${days} 天沒備份`,
   goBackup: '去備份',
+  closeReminder: '關閉提醒，14 天後再出現',
   ringLabel: '24 小時圓環',
   slotLabel: (name: string, start: string, end: string) => `${name} ${start} 到 ${end}`,
 
@@ -84,6 +85,9 @@ const zh = {
   focusLegend: '各類時數，點一下只看那一類',
   historyLabel: (days: number) => `${days} 天的色帶，由上往下是由舊到新`,
 
+  back: '返回',
+  routinesAndGoals: '作息與目標',
+  appearanceAndLanguage: '外觀與語言',
   routines: '固定作息',
   routinesHelp: '每天自動帶入。修改後，今天若還沒記錄過也會更新，更早的紀錄不變。',
   weekday: '平日',
@@ -113,6 +117,7 @@ const zh = {
   backup: '備份',
   backupNow: '立即備份',
   restoreFrom: '從備份檔還原',
+  restoreTitle: '從備份檔還原',
   restoreWarning: '還原會完全取代目前的紀錄和設定，無法復原。',
   currentData: (summary: string) => `目前：${summary}`,
   backupData: (summary: string, time: string) => `備份檔：${summary}（${time}）`,
@@ -138,7 +143,6 @@ const zh = {
     '刪掉後只能用備份檔還原。',
     '外觀和語言也會回到預設，備份檔不含這兩項。',
   ],
-  clearStart: '清空',
   clearBackupFirst: '先備份',
   clearConfirm: '確定清空',
 
@@ -201,6 +205,7 @@ const en: Messages = {
   fillYesterday: (h) => `Fill in yesterday’s gaps (${h} h)`,
   backupDue: (n) => `No backup for over ${days(n)}`,
   goBackup: 'Back up',
+  closeReminder: 'Close reminder for 14 days',
   ringLabel: '24-hour ring',
   slotLabel: (name, start, end) => `${name}, ${start} to ${end}`,
 
@@ -236,6 +241,9 @@ const en: Messages = {
   focusLegend: 'Hours by category. Tap one to show only that category',
   historyLabel: (n) => `Ribbons for ${days(n)}, oldest at the top`,
 
+  back: 'Back',
+  routinesAndGoals: 'Routine and goals',
+  appearanceAndLanguage: 'Appearance and language',
   routines: 'Routine',
   routinesHelp: 'Filled in automatically every day. Changes also apply to today if you haven’t recorded anything yet. Earlier days stay as they are.',
   weekday: 'Weekdays',
@@ -268,6 +276,7 @@ const en: Messages = {
   backup: 'Backup',
   backupNow: 'Back up now',
   restoreFrom: 'Restore…',
+  restoreTitle: 'Restore from backup',
   restoreWarning: 'Restoring replaces all current records and settings. This can’t be undone.',
   currentData: (summary) => `Current: ${summary}`,
   backupData: (summary, time) => `Backup: ${summary} (${time})`,
@@ -293,7 +302,6 @@ const en: Messages = {
     'Only a backup can bring them back.',
     'Appearance and language also return to their defaults. Backups don’t include them.',
   ],
-  clearStart: 'Clear',
   clearBackupFirst: 'Back up first',
   clearConfirm: 'Clear everything',
 

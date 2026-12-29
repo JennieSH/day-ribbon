@@ -1,55 +1,63 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
-import { backupFileName, clearAllData, createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
-import { toCsv } from '../data/csv'
-import { getLastBackupAt, setLastBackupAt, updateGoals, updateSettings, type Settings } from '../data/db'
+import { useState } from 'react'
+import { isGoal } from '../data/backup'
+import { updateGoals, updateSettings, type Settings } from '../data/db'
 import { CATEGORY_IDS, GOAL_IDS, goalsOf, nameOf, type Category, type Goals, type Names } from '../domain/categories'
-import { calendarDate } from '../domain/date'
 import { DAY, hasOverlap, STEP, type Routine } from '../domain/segments'
 import { language, LANGUAGES, t, type Language } from '../i18n'
-import { setLanguage } from './language'
+import { BackupSection } from './BackupSection'
 import { DeleteButton } from './DeleteButton'
+import { setLanguage } from './language'
 import { Select } from './Select'
-import { shareFile } from './share'
 import { getTheme, setTheme, THEMES } from './theme'
 import { TimeSelect } from './TimeSelect'
-import { usePersisted } from './usePersistentStorage'
 
-export function SettingsPage({ settings }: { settings: Settings }) {
-  const { names } = settings
+/** 內容較長的設定各自一頁，null 是設定的第一頁 */
+const VIEWS = ['routines', 'weeklyGoals', 'categoryNames'] as const
+export type SettingsView = (typeof VIEWS)[number]
+
+type Props = { settings: Settings; view: SettingsView | null; onView: (view: SettingsView | null) => void }
+
+export function SettingsPage({ settings, view, onView }: Props) {
+  if (view)
+    return (
+      <div className="subpage" key={view}>
+        <header>
+          <button className="arrow" aria-label={t.back} onClick={() => onView(null)}>
+            ‹
+          </button>
+          <h1>{t[view]}</h1>
+          <span className="arrow" />
+        </header>
+        <Editor view={view} settings={settings} />
+      </div>
+    )
+
   return (
     <>
-      <header>
+      <header className="title">
         <h1>{t.pages.settings}</h1>
       </header>
 
       <section>
-        <h2>{t.routines}</h2>
-        <p className="soft">{t.routinesHelp}</p>
-        <Routines title={t.weekday} routines={settings.weekday} names={names} onChange={(weekday) => updateSettings({ weekday })} />
-        <Routines title={t.weekend} routines={settings.weekend} names={names} onChange={(weekend) => updateSettings({ weekend })} />
-      </section>
-
-      <section>
-        <h2>{t.weeklyGoals}</h2>
-        <GoalList goals={settings.goals} names={names} />
-      </section>
-
-      <Appearance />
-      <LanguagePicker />
-
-      <section>
-        <h2>{t.categoryNames}</h2>
-        <ul className="names">
-          {CATEGORY_IDS.map((id) => (
-            <li key={id}>
-              <span className={`swatch ${id}`} />
-              {/* 輸入框記著預設名稱，換語言時要重來 */}
-              <NameInput key={language} id={id} names={names} />
-            </li>
+        <h2>{t.routinesAndGoals}</h2>
+        <div className="card">
+          {VIEWS.map((key) => (
+            <button key={key} className="link" onClick={() => onView(key)}>
+              {t[key]}
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+            </button>
           ))}
-        </ul>
-        <p className="soft">{t.namesHelp}</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>{t.appearanceAndLanguage}</h2>
+        <div className="card">
+          <Appearance />
+          <LanguagePicker />
+        </div>
       </section>
 
       {/* 換語言時清掉用舊語言寫的結果訊息 */}
@@ -58,11 +66,42 @@ export function SettingsPage({ settings }: { settings: Settings }) {
   )
 }
 
+function Editor({ view, settings }: { view: SettingsView; settings: Settings }) {
+  const { names } = settings
+  if (view === 'routines')
+    return (
+      <section>
+        <p className="soft">{t.routinesHelp}</p>
+        <Routines title={t.weekday} routines={settings.weekday} names={names} onChange={(weekday) => updateSettings({ weekday })} />
+        <Routines title={t.weekend} routines={settings.weekend} names={names} onChange={(weekend) => updateSettings({ weekend })} />
+      </section>
+    )
+  if (view === 'weeklyGoals')
+    return (
+      <section className="card padded">
+        <GoalList goals={settings.goals} names={names} />
+      </section>
+    )
+  return (
+    <section>
+      <ul className="card names">
+        {CATEGORY_IDS.map((id) => (
+          <li key={id}>
+            <span className={`swatch ${id}`} />
+            <NameInput id={id} names={names} />
+          </li>
+        ))}
+      </ul>
+      <p className="soft note">{t.namesHelp}</p>
+    </section>
+  )
+}
+
 function Appearance() {
   const [theme, setSelected] = useState(getTheme)
   return (
-    <section>
-      <h2>{t.appearance}</h2>
+    <div className="setting">
+      <h3>{t.appearance}</h3>
       <div className="views">
         {THEMES.map((key) => (
           <button
@@ -77,14 +116,14 @@ function Appearance() {
           </button>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 
 function LanguagePicker() {
   return (
-    <section>
-      <h2>{t.language}</h2>
+    <div className="setting">
+      <h3>{t.language}</h3>
       <div className="views">
         {(Object.keys(LANGUAGES) as Language[]).map((key) => (
           <button key={key} aria-pressed={language === key} onClick={() => setLanguage(key)}>
@@ -92,7 +131,7 @@ function LanguagePicker() {
           </button>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -109,7 +148,7 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
   }
 
   return (
-    <div className="routines">
+    <div className="card padded routines">
       <h3>{title}</h3>
       {routines.map((r, i) => (
         <div key={i} className="routine">
@@ -209,183 +248,5 @@ function NameInput({ id, names }: { id: Category; names: Names }) {
       onChange={(e) => setText(e.target.value)}
       onBlur={save}
     />
-  )
-}
-
-const formatTime = (time?: number | null) =>
-  time ? new Date(time).toLocaleString(t.locale, { dateStyle: 'medium', timeStyle: 'short' }) : t.never
-
-type Area = 'backup' | 'export' | 'clear'
-
-function BackupSection() {
-  const lastBackupAt = useLiveQuery(getLastBackupAt)
-  // 先準備好內容，按下按鈕時才能立刻開分享選單
-  const current = useLiveQuery(() => createBackup())
-  const [incoming, setIncoming] = useState<Backup>()
-  const clearDialog = useRef<HTMLDialogElement>(null)
-  // 結果顯示在按下按鈕的那一區，才不會落在畫面外
-  const [message, setMessage] = useState<{ area: Area; text: string }>()
-  const persisted = usePersisted()
-
-  const attempt = async (action: () => Promise<string>, area: Area = 'backup') => {
-    try {
-      setMessage({ area, text: await action() })
-    } catch (e) {
-      setMessage({ area, text: t.failed(e instanceof Error ? e.message : String(e)) })
-    }
-  }
-  const status = (area: Area) => <p role="status">{message?.area === area && message.text}</p>
-
-  const backup = (area: Area) =>
-    attempt(async () => {
-      const now = new Date()
-      const exportedAt = now.getTime()
-      const file = new File([JSON.stringify({ ...current, exportedAt })], backupFileName(now), { type: 'text/plain' })
-      const result = await shareFile(file)
-      if (result === 'cancelled') return t.backupCancelled
-      await setLastBackupAt(exportedAt)
-      // 下載時瀏覽器自己會顯示，也無法得知是否取消，所以不顯示結果
-      return result === 'downloaded' ? '' : t.backupSent
-    }, area)
-
-  const exportCsv = () =>
-    attempt(async () => {
-      const file = new File([toCsv(current!.days, current!.settings.names)], `day-ribbon-${calendarDate(new Date())}.csv`, { type: 'text/csv' })
-      return { shared: t.exported, cancelled: t.exportCancelled, downloaded: '' }[await shareFile(file)]
-    }, 'export')
-
-  const describe = (b: Backup) => {
-    // 換成不斷行的連字號，日期才不會拆成兩行
-    const dates = b.days.map((d) => d.date.replaceAll('-', '\u2011')).sort()
-    return dates.length ? t.dataSummary(dates.length, dates[0]!, dates.at(-1)!) : t.noRecords
-  }
-
-  return (
-    <section>
-      <h2>{t.backupTitle}</h2>
-      <p>
-        {t.backupWarning.before}
-        <strong>{t.backupWarning.strong}</strong>
-      </p>
-
-      <div className="data-group">
-        <div className="data-text">
-          <h3>{t.backup}</h3>
-          <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
-        </div>
-        <div className="data-actions">
-          <button className="primary" disabled={!current} onClick={() => backup('backup')}>
-            {t.backupNow}
-          </button>
-          <label className="file">
-            {t.restoreFrom}
-            <input
-              type="file"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                setIncoming(undefined)
-                if (file)
-                  void attempt(async () => {
-                    setIncoming(parseBackup(await file.text()))
-                    return ''
-                  })
-              }}
-            />
-          </label>
-        </div>
-        {incoming && current && (
-          <div className="notice">
-            <p>{t.restoreWarning}</p>
-            <p>{t.currentData(describe(current))}</p>
-            <p>{t.backupData(describe(incoming), formatTime(incoming.exportedAt))}</p>
-            <div className="row">
-              <button
-                className="primary"
-                onClick={() =>
-                  attempt(async () => {
-                    await restoreBackup(incoming)
-                    setIncoming(undefined)
-                    return t.restored
-                  })
-                }
-              >
-                {t.replace}
-              </button>
-              <button onClick={() => setIncoming(undefined)}>{t.cancel}</button>
-            </div>
-          </div>
-        )}
-        {status('backup')}
-      </div>
-
-      <div className="data-group">
-        <h3>{t.persistence}</h3>
-        <p className="soft">{persisted ? t.persisted : t.notPersisted}</p>
-      </div>
-
-      <div className="data-group">
-        <div className="data-row">
-          <div className="data-text">
-            <h3>{t.exportCsv}</h3>
-            <p className="soft">{t.exportHelp}</p>
-          </div>
-          <button disabled={!current?.days.length} onClick={exportCsv}>
-            {t.exportNow}
-          </button>
-        </div>
-        {status('export')}
-      </div>
-
-      <div className="data-group data-row">
-        <div className="data-text">
-          <h3>{t.clearData}</h3>
-          <p className="soft">{t.clearHelp}</p>
-        </div>
-        <button
-          disabled={!current}
-          onClick={() => {
-            setMessage(undefined)
-            clearDialog.current?.showModal()
-          }}
-        >
-          {t.clearStart}
-        </button>
-      </div>
-
-      <dialog ref={clearDialog} aria-labelledby="clear-title">
-        <h2 id="clear-title">{t.clearData}</h2>
-        {current && (
-          <ul>
-            {t.clearWarning(describe(current)).map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        )}
-        <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
-        <div className="dialog-actions">
-          <button className="primary" onClick={() => backup('clear')}>
-            {t.clearBackupFirst}
-          </button>
-          <button
-            className="danger"
-            onClick={() =>
-              attempt(async () => {
-                await clearAllData()
-                // 重新載入，畫面和外觀、語言才會一起回到初始狀態
-                location.reload()
-                return ''
-              }, 'clear')
-            }
-          >
-            {t.clearConfirm}
-          </button>
-          <button className="quiet" onClick={() => clearDialog.current?.close()}>
-            {t.cancel}
-          </button>
-        </div>
-        {status('clear')}
-      </dialog>
-    </section>
   )
 }

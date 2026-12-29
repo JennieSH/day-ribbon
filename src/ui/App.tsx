@@ -8,7 +8,7 @@ import { DayPage } from './DayPage'
 import { useLanguage } from './language'
 import { NavIcon } from './NavIcon'
 import { ReviewPage, type ReviewView } from './ReviewPage'
-import { SettingsPage } from './SettingsPage'
+import { SettingsPage, type SettingsView } from './SettingsPage'
 import { useNow } from './useNow'
 import { useAutoPersistence } from './usePersistentStorage'
 
@@ -21,6 +21,7 @@ export function App() {
   const [page, setPage] = useState<Page>('day')
   // 放在這裡，從某一天回來時才會停在原本的檢視
   const [view, setView] = useState<ReviewView>('week')
+  const [settingsView, setSettingsView] = useState<SettingsView | null>(null)
   // 沒有指定日期時跟著今天走，App 開著過夜也會換日
   const [picked, setPicked] = useState<DateKey | null>(null)
   const settings = useLiveQuery(getSettings)
@@ -34,8 +35,11 @@ export function App() {
   const home = homeDate(now)
   const date = picked ?? home
   const goTo = (next: DateKey) => setPicked(next === home ? null : next)
-  const show = (next: Page) => {
+  const show = (next: Page, view: SettingsView | null = null) => {
+    // 名稱和時數在離開輸入框時才存，iPhone 點按鈕不一定會讓輸入框失去焦點
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     setPage(next)
+    setSettingsView(view)
     scrollTo(0, 0)
   }
 
@@ -59,7 +63,7 @@ export function App() {
         {page === 'review' && (
           <ReviewPage view={view} onView={setView} date={date} now={now} settings={settings} running={running} onDate={goTo} onOpenDay={openDay} />
         )}
-        {page === 'settings' && <SettingsPage settings={settings} />}
+        {page === 'settings' && <SettingsPage settings={settings} view={settingsView} onView={(next) => show('settings', next)} />}
       </main>
       <nav>
         {PAGES.map((key) => (

@@ -35,7 +35,7 @@ export function EditPanel({ segment, names, onSave, onClear, onCancel }: Props) 
         <TimeSelect label={t.end} value={draft.end} min={draft.start + STEP} max={DAY} onChange={(end) => setDraft({ ...draft, end })} />
       </div>
       <CategoryGrid names={names} value={draft.category} onPick={(category) => setDraft({ ...draft, category })} />
-      <div className="row">
+      <div className="sheet-actions">
         <button className="primary" onClick={() => onSave(draft)}>
           {t.save}
         </button>

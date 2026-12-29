@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { applyTemplate, fillRange, openDay, replaceSegment } from '../data/days'
-import { db, getLastBackupAt, setRunning } from '../data/db'
+import { db, getLastBackupAt, getReminderClosedAt, setReminderClosedAt, setRunning } from '../data/db'
 import { finishAt, switchTo } from '../data/running'
+import { BACKUP_EVERY, isBackupDue } from '../domain/backupReminder'
 import { nameOf, type Names } from '../domain/categories'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, type DateKey } from '../domain/date'
 import { isStale, showRunning, type Running } from '../domain/running'
@@ -12,9 +13,9 @@ import { EditPanel } from './EditPanel'
 import { FillPanel } from './FillPanel'
 import { Legend } from './Legend'
 import { NowBar, NowPicker } from './NowPanel'
+import { Modal } from './Modal'
 import { Ring } from './Ring'
-
-const BACKUP_EVERY = 7
+import { useSwipe } from './useSwipe'
 
 type Props = {
   date: DateKey
@@ -34,14 +35,21 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
 
   const home = homeDate(now)
   const yesterday = addDays(home, -1)
+  const canGoNext = date < calendarDate(now)
+  const goPrevious = () => onDate(addDays(date, -1))
+  const goNext = () => {
+    if (canGoNext) onDate(addDays(date, 1))
+  }
+  const swipe = useSwipe(goNext, goPrevious)
   const data = useLiveQuery(async () => {
-    const [day, previous, first, lastBackupAt] = await Promise.all([
+    const [day, previous, first, lastBackupAt, closedAt] = await Promise.all([
       db.days.get(date),
       db.days.get(yesterday),
       db.days.orderBy('date').first(),
       getLastBackupAt(),
+      getReminderClosedAt(),
     ])
-    return { day, previous, first, lastBackupAt }
+    return { day, previous, first, lastBackupAt, closedAt }
   }, [date, yesterday])
 
   useEffect(() => {
@@ -51,7 +59,7 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
 
   if (!data || !ready) return null
 
-  const { day, previous, first, lastBackupAt } = data
+  const { day, previous, first, lastBackupAt, closedAt } = data
   const live = (segments: Segment[]) => showRunning(segments, date, running, now)
   const segments = live(day?.segments ?? [])
   const elapsed = elapsedMinutes(date, now)
@@ -60,7 +68,7 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
 
   // 昨天沒打開過也算有空白，但開始使用以前的日子不算
   const missedYesterday = date === home && first && first.date <= yesterday ? blankMinutes(previous?.segments ?? [], 1440) : 0
-  const backupDue = date === home && first && (lastBackupAt ? now.getTime() - lastBackupAt >= BACKUP_EVERY * 86_400_000 : first.date <= addDays(home, -BACKUP_EVERY))
+  const backupDue = date === home && isBackupDue({ now: now.getTime(), today: home, firstDate: first?.date, lastBackupAt, closedAt })
 
   const save = async (change: Promise<Segment[]>) => {
     const next = await change
@@ -73,21 +81,23 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
     // 正在做的那段還沒存檔，不能修改
     const saved = day?.segments.some((s) => s.start === slot.start && s.end === slot.end && s.category === slot.category)
     if (slot.category && !saved) return
-    setChoosing(false)
-    if (slot.category) return setEditing({ ...slot, category: slot.category })
+    if (slot.category) {
+      // 面板會蓋住下半部，先捲到最上面才看得到圓環
+      scrollTo({ top: 0, behavior: 'smooth' })
+      return setEditing({ ...slot, category: slot.category })
+    }
     // 點空白就從那一段開始補，前面的先跳過
-    setEditing(null)
     setSkipped(openGaps(segments, elapsed).map((g) => g.start).filter((start) => start < slot.start))
   }
 
   return (
-    <>
+    <div className="page" {...swipe}>
       <header>
-        <button className="arrow" aria-label={t.previousDay} onClick={() => onDate(addDays(date, -1))}>
+        <button className="arrow" aria-label={t.previousDay} onClick={goPrevious}>
           ‹
         </button>
         <h1>{t.dayTitle(shortDate(date), weekdayName(date))}</h1>
-        <button className="arrow" aria-label={t.nextDay} disabled={date >= calendarDate(now)} onClick={() => onDate(addDays(date, 1))}>
+        <button className="arrow" aria-label={t.nextDay} disabled={!canGoNext} onClick={goNext}>
           ›
         </button>
       </header>
@@ -103,7 +113,7 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
           {t.applyRoutine}
         </button>
       )}
-      {date === home && !forgotten && !editing && !choosing && (
+      {date === home && !forgotten && (
         <NowBar running={running} names={names} onChoose={() => setChoosing(true)} onStop={() => switchTo(null, new Date())} />
       )}
       {forgotten ? (
@@ -114,26 +124,6 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
           preset={forgotten.category}
           onFill={({ end }) => finishAt(end)}
           onSkip={() => setRunning(null)}
-        />
-      ) : choosing ? (
-        <NowPicker
-          running={running}
-          names={names}
-          onPick={(category) => {
-            setChoosing(false)
-            // 選到正在做的事，就繼續做
-            if (category !== running?.category) void switchTo(category, new Date())
-          }}
-          onCancel={() => setChoosing(false)}
-        />
-      ) : editing ? (
-        <EditPanel
-          key={`${editing.start}-${editing.end}`}
-          segment={editing}
-          names={names}
-          onSave={(to) => save(replaceSegment(date, editing, to))}
-          onClear={() => save(fillRange(date, editing, null))}
-          onCancel={() => setEditing(null)}
         />
       ) : (
         gap && (
@@ -147,17 +137,49 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
           />
         )
       )}
-      {missedYesterday > 0 && !editing && (
+      {missedYesterday > 0 && (
         <button className="wide" onClick={() => onDate(yesterday)}>
           {t.fillYesterday(hours(missedYesterday))}
         </button>
       )}
       <Legend minutes={minutes} blank={blankMinutes(segments, elapsed)} names={names} />
       {backupDue && (
-        <p className="notice row">
-          {t.backupDue(BACKUP_EVERY)} <button onClick={onBackup}>{t.goBackup}</button>
-        </p>
+        <div className="notice reminder">
+          <p>{t.backupDue(BACKUP_EVERY)}</p>
+          <button onClick={onBackup}>{t.goBackup}</button>
+          <button className="quiet" aria-label={t.closeReminder} onClick={() => setReminderClosedAt(Date.now())}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 5l10 10M15 5 5 15" />
+            </svg>
+          </button>
+        </div>
       )}
-    </>
+
+      {choosing && (
+        <Modal sheet label={t.startNowTitle} onClose={() => setChoosing(false)}>
+          <NowPicker
+            running={running}
+            names={names}
+            onPick={(category) => {
+              setChoosing(false)
+              // 選到正在做的事，就繼續做
+              if (category !== running?.category) void switchTo(category, new Date())
+            }}
+            onCancel={() => setChoosing(false)}
+          />
+        </Modal>
+      )}
+      {editing && (
+        <Modal sheet label={t.editTitle} onClose={() => setEditing(null)}>
+          <EditPanel
+            segment={editing}
+            names={names}
+            onSave={(to) => save(replaceSegment(date, editing, to))}
+            onClear={() => save(fillRange(date, editing, null))}
+            onCancel={() => setEditing(null)}
+          />
+        </Modal>
+      )}
+    </div>
   )
 }

@@ -7,6 +7,7 @@ import { showRunning, type Running } from '../domain/running'
 import { blankMinutes, DAY, hours, totals, withGaps, workdays, type Segment } from '../domain/segments'
 import { t } from '../i18n'
 import { Legend } from './Legend'
+import { useSwipe } from './useSwipe'
 
 const percent = (minutes: number) => `${(minutes / DAY) * 100}%`
 
@@ -41,6 +42,13 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
   const { names, goals } = settings
   const week = weekOf(date)
   const [monday, sunday] = [week[0]!, week[6]!]
+  const canGoNext = addDays(monday, 7) <= homeDate(now)
+  const goPrevious = () => onDate(addDays(date, -7))
+  const goNext = () => {
+    const next = addDays(date, 7)
+    if (canGoNext) onDate(next > homeDate(now) ? homeDate(now) : next)
+  }
+  const swipe = useSwipe(goNext, goPrevious)
   const days = useLiveQuery(() => db.days.where('date').between(addDays(monday, -7), sunday, true, true).toArray(), [monday, sunday])
   if (!days) return null
 
@@ -55,24 +63,15 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
     week.map((key) => segmentsOf(addDays(key, -7))),
     'scroll',
   )
-  const nextMonday = addDays(monday, 7)
 
   return (
-    <>
+    <div className="page" {...swipe}>
       <header>
-        <button className="arrow" aria-label={t.previousWeek} onClick={() => onDate(addDays(date, -7))}>
+        <button className="arrow" aria-label={t.previousWeek} onClick={goPrevious}>
           ‹
         </button>
-        <h1>{t.dateRange(shortDate(monday), shortDate(sunday))}</h1>
-        <button
-          className="arrow"
-          aria-label={t.nextWeek}
-          disabled={nextMonday > homeDate(now)}
-          onClick={() => {
-            const next = addDays(date, 7)
-            onDate(next > homeDate(now) ? homeDate(now) : next)
-          }}
-        >
+        <h2>{t.dateRange(shortDate(monday), shortDate(sunday))}</h2>
+        <button className="arrow" aria-label={t.nextWeek} disabled={!canGoNext} onClick={goNext}>
           ›
         </button>
       </header>
@@ -132,6 +131,6 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
         </div>
       ))}
       <Legend minutes={minutes} blank={blank} names={names} />
-    </>
+    </div>
   )
 }

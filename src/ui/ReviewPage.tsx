@@ -22,13 +22,16 @@ type Props = {
 export function ReviewPage({ view, onView, ...props }: Props) {
   return (
     <>
-      <div className="views">
-        {VIEWS.map((key) => (
-          <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
-            {t.views[key]}
-          </button>
-        ))}
-      </div>
+      <header className="title">
+        <h1>{t.pages.review}</h1>
+        <div className="views">
+          {VIEWS.map((key) => (
+            <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
+              {t.views[key]}
+            </button>
+          ))}
+        </div>
+      </header>
       {view === 'week' ? (
         <WeekPage {...props} />
       ) : (

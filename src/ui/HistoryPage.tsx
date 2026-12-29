@@ -33,7 +33,7 @@ export function HistoryPage({ now, names, running, onOpenDay }: Props) {
   return (
     <>
       <header>
-        <h1>{t.dateRange(shortDate(days[0]!.date), shortDate(days.at(-1)!.date))}</h1>
+        <h2>{t.dateRange(shortDate(days[0]!.date), shortDate(days.at(-1)!.date))}</h2>
         <span className="soft">{t.dayCount(days.length)}</span>
       </header>
       <Chart days={days} focus={focus} onOpenDay={onOpenDay} />

@@ -14,7 +14,7 @@ export type Settings = {
   goals: Goals
 }
 
-type Meta = { key: 'app'; settings?: Settings; lastBackupAt?: number; running?: Running | null }
+type Meta = { key: 'app'; settings?: Settings; lastBackupAt?: number; reminderClosedAt?: number; running?: Running | null }
 
 // GitHub Pages 上的專案共用同一個網域，資料庫名稱要獨立
 export const db = new Dexie('day-ribbon') as Dexie & {
@@ -54,4 +54,6 @@ export const updateGoals = (change: (goals: Goals) => Goals) =>
 export const getLastBackupAt = async () => (await getMeta()).lastBackupAt ?? null
 export const getRunning = async () => (await getMeta()).running ?? null
 export const setRunning = (running: Running | null) => updateMeta({ running })
+export const getReminderClosedAt = async () => (await getMeta()).reminderClosedAt ?? null
+export const setReminderClosedAt = (reminderClosedAt: number) => updateMeta({ reminderClosedAt })
 export const setLastBackupAt = (lastBackupAt: number) => updateMeta({ lastBackupAt })
