@@ -1,5 +1,7 @@
 # day-ribbon
 
+**中文** | [English](README.en.md)
+
 把一天 24 小時畫出來，看見時間用到哪裡。
 
 可以加到 iPhone 主畫面離線使用。沒有後端，紀錄只存在手機上。
@@ -75,6 +77,7 @@ npm run preview    # 在本機看打包後的結果，離線功能要用這個�
 
 - 類別的 id 存在手機的紀錄裡，發布後不要改。名稱和顏色可以改，名稱在 `src/i18n.ts`，顏色在 `src/style.css` 最上面。
 - 畫面上的文字一律寫在 `src/i18n.ts`，中英都要有，少一個 `npm run typecheck` 就不會過。
+- README 有中英兩份，改一份時另一份也要改。英文截圖的檔名結尾是 `-en`。
 - 改資料格式時，要同時處理 `src/data/db.ts` 的版本和 `src/data/backup.ts` 的檢查，舊的備份檔才能還原。
 - GitHub Pages 上的專案共用同一個網域，所以資料庫名稱 `day-ribbon` 不能和其他專案重複。
 - iPhone 的分享、離線和持久儲存只在 HTTPS 下有作用，用區域網路的網址測不到。
