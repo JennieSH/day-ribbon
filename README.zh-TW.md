@@ -4,6 +4,8 @@
 
 把一天 24 小時畫成一個圓環，看見時間用到哪裡，包括不知不覺滑掉的那幾個小時。適合想誠實看看自己怎麼過一天、又不想填工時表的人。
 
+**打開 App：<https://jenniesh.github.io/day-ribbon/>**
+
 ## 特色
 
 - **一眼看完一整天。** 每半小時在圓環上都有位置，滑手機的時段會往外凸，想忽略都難。
@@ -17,13 +19,9 @@
 |---|---|---|---|
 | ![單日圓環，中間是滑手機的時數](docs/screenshots/day-zh.png) | ![一週每天的色帶和每週目標](docs/screenshots/week-zh.png) | ![60 天的色帶疊在一起](docs/screenshots/history-zh.png) | ![深色模式的單日圓環](docs/screenshots/day-dark-zh.png) |
 
-截圖用的是假資料。
-
 ## 開始使用
 
-day-ribbon 是網頁 App。想架一份自己的，請看[開發說明](docs/DEVELOPMENT.md#deployment)（英文）。
-
-1. 用 iPhone 的 Safari 打開網站，按分享鈕，選**加入主畫面**。
+1. 用 iPhone 的 Safari 打開 [day-ribbon](https://jenniesh.github.io/day-ribbon/)，按分享鈕，選**加入主畫面**。
 2. 之後一律從主畫面打開。Safari 和主畫面 App 的資料不互通。
 3. 到**設定**填好平日和週末的**固定作息**。
 4. 回到**單日**，補上第一段空白。
@@ -71,8 +69,8 @@ App 有中文和英文，一開始跟著手機的語言，可以在**設定**切
 **為什麼沒有顯示和上週的比較？**
 任一週有超過兩成的時間沒記錄時就不顯示，因為比出來的結果會誤導人。
 
-**在哪些裝置上測過？**
-目前版本在 Mac 的 Chrome 上用手機尺寸檢查過。App 是為 iPhone 設計的，但這個版本還沒在 iPhone 上確認。
+**哪些裝置可以用？**
+iPhone 可以使用，也在 Mac 的 Chrome 上用手機尺寸檢查過。其他裝置還沒測過。
 
 ## 技術介紹
 

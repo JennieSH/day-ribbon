@@ -4,6 +4,8 @@ English | [繁體中文](README.zh-TW.md)
 
 Draws your 24 hours as a ring, so you can see where the time went, including the hours lost to scrolling on your phone. It is for anyone who wants an honest picture of their day without filling in a timesheet.
 
+**Open the app: <https://jenniesh.github.io/day-ribbon/>**
+
 ## Highlights
 
 - **See the whole day at once.** Every half hour has a place on the ring, and scrolling sticks out so you can't miss it.
@@ -17,13 +19,9 @@ Draws your 24 hours as a ring, so you can see where the time went, including the
 |---|---|---|---|
 | ![Day ring with hours spent scrolling in the center](docs/screenshots/day-en.png) | ![Ribbons for the days of the week, with a weekly goal](docs/screenshots/week-en.png) | ![Sixty days of ribbons stacked together](docs/screenshots/history-en.png) | ![Day ring in dark mode](docs/screenshots/day-dark-en.png) |
 
-The screenshots use made-up data.
-
 ## Getting started
 
-day-ribbon is a web app. To publish your own copy, see the [development notes](docs/DEVELOPMENT.md#deployment).
-
-1. Open the site in Safari on your iPhone, tap the Share button and choose **Add to Home Screen**.
+1. Open [day-ribbon](https://jenniesh.github.io/day-ribbon/) in Safari on your iPhone, tap the Share button and choose **Add to Home Screen**.
 2. From then on, always open it from the Home Screen. Safari and the Home Screen app don't share data.
 3. In **Settings**, set your **Routine** for weekdays and weekends.
 4. Go to **Day** and fill in the first gap.
@@ -71,8 +69,8 @@ After more than 4 hours, the app assumes you forgot and asks when the activity e
 **Why is there no comparison with last week?**
 It is hidden when more than 20% of the time in either week is unrecorded, because the result would be misleading.
 
-**Which devices has it been tested on?**
-The current version has been checked in Chrome on a Mac at phone size. It is designed for iPhone, but this version has not been confirmed on one yet.
+**Which devices does it work on?**
+It works on iPhone. It has also been checked in Chrome on a Mac at phone size. Other devices have not been tested.
 
 ## Under the hood
 
