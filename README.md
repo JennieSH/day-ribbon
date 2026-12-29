@@ -15,9 +15,9 @@ Draws your 24 hours as a ring, so you can see where the time went, including the
 
 ## Screenshots
 
-| Day | Week | History | Dark mode |
+| Day | Edit a block (dark mode) | Week | History |
 |---|---|---|---|
-| ![Day ring with hours spent scrolling in the center](docs/screenshots/day-en.png) | ![Ribbons for the days of the week, with a weekly goal](docs/screenshots/week-en.png) | ![Sixty days of ribbons stacked together](docs/screenshots/history-en.png) | ![Day ring in dark mode](docs/screenshots/day-dark-en.png) |
+| ![Day ring with hours spent scrolling in the center](docs/screenshots/day-en.png) | ![Panel for changing a block's time and category, in dark mode](docs/screenshots/edit-dark-en.png) | ![Ribbons for the days of the week, with a weekly goal](docs/screenshots/week-en.png) | ![Sixty days of ribbons stacked together](docs/screenshots/history-en.png) |
 
 ## Getting started
 
@@ -32,11 +32,12 @@ The app is in English and Chinese. It follows your phone's language at first, an
 
 **Day**
 - For each gap, pick a category, then pick when it ended.
-- Tap any block on the ring to change its time or category, or to clear it.
+- Tap any block on the ring to open a panel where you can change its time or category, or clear it.
 - To record as you go, tap **Start now…** and pick a category. Tap **Switch** when you move on, and the previous activity ends by itself.
+- Swipe left or right to change the day.
 
 **Review**
-- **Week** shows seven ribbons, your total scrolling time, how it compares with last week, and progress on your weekly goals. Tap a day to open its ring.
+- **Week** shows seven ribbons, your total scrolling time, how it compares with last week, and progress on your weekly goals. Tap a day to open its ring, or swipe left or right to change the week.
 - **History** shows one ribbon for every day since you started. Tap a category to see only that one, or tap a ribbon to open that day.
 
 **Settings**
@@ -48,7 +49,7 @@ The app is in English and Chinese. It follows your phone's language at first, an
 
 **Removing the app from the Home Screen or changing phones erases your data.** A backup is the only way to get it back.
 
-- **Back up**: go to **Settings**, tap **Back up now**, choose **Save to Files** and save to iCloud Drive. After 7 days without a backup, the Day page reminds you.
+- **Back up**: go to **Settings**, tap **Back up now**, choose **Save to Files** and save to iCloud Drive. After 30 days without a backup, the Day page reminds you. If you close the reminder, it comes back after 14 days.
 - **Restore**: go to **Settings**, tap **Restore…**, check the dates, then tap **Replace with backup**. This replaces everything currently in the app.
 - A CSV file can't be used to restore.
 - Backups and CSV files contain your personal schedule, so be careful where you share them.
