@@ -6,11 +6,11 @@ import { CategoryGrid } from './CategoryGrid'
 
 type BarProps = { running: Running | null; names: Names; onChoose: () => void; onStop: () => void }
 
-/** 平常只有一個素色按鈕，不和補空白的類別搶畫面 */
+/** 單日頁的主要操作，所以用主按鈕 */
 export function NowBar({ running, names, onChoose, onStop }: BarProps) {
   if (!running)
     return (
-      <button className="wide now" onClick={onChoose}>
+      <button className="primary wide now" onClick={onChoose}>
         {t.startNow}
       </button>
     )
