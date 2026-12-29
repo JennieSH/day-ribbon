@@ -1,6 +1,7 @@
 import { GOAL_IDS, isCategory } from '../domain/categories'
 import { isDateKey } from '../domain/date'
 import { isOrdered, isRoutine, isSegment } from '../domain/segments'
+import { t } from '../i18n'
 import { db, getSettings, upgradeSettings, type DayRecord, type Settings } from './db'
 
 export type Backup = {
@@ -46,16 +47,16 @@ export function parseBackup(source: string): Backup {
   try {
     data = JSON.parse(source)
   } catch {
-    throw new Error('檔案不完整，或不是備份檔。')
+    throw new Error(t.backupErrors.unreadable)
   }
-  if (!isObject(data) || data.app !== 'day-ribbon') throw new Error('這不是 day-ribbon 的備份檔。')
-  if (data.version !== 1) throw new Error('備份檔的版本不符，請先更新 App。')
-  if (!Number.isFinite(data.exportedAt)) throw new Error('備份檔缺少日期。')
+  if (!isObject(data) || data.app !== 'day-ribbon') throw new Error(t.backupErrors.wrongApp)
+  if (data.version !== 1) throw new Error(t.backupErrors.version)
+  if (!Number.isFinite(data.exportedAt)) throw new Error(t.backupErrors.date)
   const { days } = data
   if (!Array.isArray(days) || !days.every(isDay) || new Set(days.map((d) => d.date)).size !== days.length)
-    throw new Error('備份檔的時間紀錄有誤，沒有還原任何資料。')
+    throw new Error(t.backupErrors.days)
   const settings = isObject(data.settings) && upgradeSettings(data.settings)
-  if (!isSettings(settings)) throw new Error('備份檔的設定有誤，沒有還原任何資料。')
+  if (!isSettings(settings)) throw new Error(t.backupErrors.settings)
   return { ...data, settings } as Backup
 }
 

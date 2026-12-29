@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { nameOf, type Category, type Names } from '../domain/categories'
 import { clock, roundUp, STEP, type Range } from '../domain/segments'
+import { t } from '../i18n'
 import { CategoryGrid } from './CategoryGrid'
 
 type Props = {
@@ -21,9 +22,9 @@ export function FillPanel({ gap, elapsed, names, preset, onFill, onSkip }: Props
     return (
       <section className="panel">
         <div className="panel-head">
-          <h2>{clock(gap.start)} 之後在做什麼？</h2>
+          <h2>{t.fillTitle(clock(gap.start))}</h2>
           <button className="quiet" onClick={onSkip}>
-            跳過
+            {t.skip}
           </button>
         </div>
         <CategoryGrid names={names} onPick={setCategory} />
@@ -40,16 +41,15 @@ export function FillPanel({ gap, elapsed, names, preset, onFill, onSkip }: Props
     <section className="panel">
       <div className="panel-head">
         <h2>
-          {preset && `${clock(gap.start)} 開始的`}
-          {nameOf(category, names)}到幾點？
+          {preset ? t.startedUntilWhen(clock(gap.start), nameOf(category, names)) : t.untilWhen(nameOf(category, names))}
         </h2>
         <button className="quiet" onClick={preset ? onSkip : () => setCategory(undefined)}>
-          {preset ? '不記' : '重選'}
+          {preset ? t.discard : t.chooseAgain}
         </button>
       </div>
       {suggested > gap.start && (
         <button className={`suggested ${category}`} onClick={() => fill(suggested)}>
-          {isNow ? '到現在' : '整段都是，到'} {clock(suggested)}
+          {isNow ? t.untilNow(clock(suggested)) : t.wholeGap(clock(suggested))}
         </button>
       )}
       <div className="times">

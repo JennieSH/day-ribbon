@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Names } from '../domain/categories'
 import { DAY, STEP, type Segment } from '../domain/segments'
+import { t } from '../i18n'
 import { CategoryGrid } from './CategoryGrid'
 import { TimeSelect } from './TimeSelect'
 
@@ -17,28 +18,28 @@ export function EditPanel({ segment, names, onSave, onClear, onCancel }: Props) 
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>修改這段</h2>
+        <h2>{t.editTitle}</h2>
         <button className="quiet" onClick={onCancel}>
-          取消
+          {t.cancel}
         </button>
       </div>
       <div className="row">
         <TimeSelect
-          label="開始"
+          label={t.start}
           value={draft.start}
           min={0}
           max={DAY - STEP}
           onChange={(start) => setDraft({ ...draft, start, end: Math.max(draft.end, start + STEP) })}
         />
-        到
-        <TimeSelect label="結束" value={draft.end} min={draft.start + STEP} max={DAY} onChange={(end) => setDraft({ ...draft, end })} />
+        {t.to}
+        <TimeSelect label={t.end} value={draft.end} min={draft.start + STEP} max={DAY} onChange={(end) => setDraft({ ...draft, end })} />
       </div>
       <CategoryGrid names={names} value={draft.category} onPick={(category) => setDraft({ ...draft, category })} />
       <div className="row">
         <button className="primary" onClick={() => onSave(draft)}>
-          儲存
+          {t.save}
         </button>
-        <button onClick={onClear}>清成空白</button>
+        <button onClick={onClear}>{t.clear}</button>
       </div>
     </section>
   )

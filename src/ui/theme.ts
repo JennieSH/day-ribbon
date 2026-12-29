@@ -1,5 +1,5 @@
-export const THEMES = { system: '跟隨系統', light: '淺色', dark: '深色' } as const
-export type Theme = keyof typeof THEMES
+export const THEMES = ['system', 'light', 'dark'] as const
+export type Theme = (typeof THEMES)[number]
 
 /** 套用後發出，讓不吃 CSS 的 canvas 重畫 */
 export const THEME_CHANGE = 'day-ribbon:theme-change'

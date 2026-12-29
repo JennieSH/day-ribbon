@@ -5,6 +5,7 @@ import { compareWeeks } from '../domain/compare'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, weekOf, type DateKey } from '../domain/date'
 import { showRunning, type Running } from '../domain/running'
 import { blankMinutes, DAY, hours, totals, withGaps, workdays, type Segment } from '../domain/segments'
+import { t } from '../i18n'
 import { Legend } from './Legend'
 
 const percent = (minutes: number) => `${(minutes / DAY) * 100}%`
@@ -59,15 +60,13 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
   return (
     <>
       <header>
-        <button className="arrow" aria-label="前一週" onClick={() => onDate(addDays(date, -7))}>
+        <button className="arrow" aria-label={t.previousWeek} onClick={() => onDate(addDays(date, -7))}>
           ‹
         </button>
-        <h1>
-          {shortDate(monday)} 到 {shortDate(sunday)}
-        </h1>
+        <h1>{t.dateRange(shortDate(monday), shortDate(sunday))}</h1>
         <button
           className="arrow"
-          aria-label="後一週"
+          aria-label={t.nextWeek}
           disabled={nextMonday > homeDate(now)}
           onClick={() => {
             const next = addDays(date, 7)
@@ -79,20 +78,15 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
       </header>
 
       <div className="hero">
-        <p className="soft">
-          {isThisWeek ? '這週' : '那週'}
-          {nameOf('scroll', names)}
-        </p>
+        <p className="soft">{t.weekScroll(nameOf('scroll', names), isThisWeek)}</p>
         <p className="number">
           {hours(minutes.scroll)}
-          <span className="unit">小時</span>
+          <span className="unit">{t.hoursUnit}</span>
         </p>
-        {scrollDays && <p className="soft">＝ {scrollDays} 個工作天</p>}
+        {scrollDays && <p className="soft">{t.workdays(scrollDays)}</p>}
         {change !== null && (
           <p className="soft">
-            {change === 0 ? '和' : '比'}
-            {isThisWeek ? '上週同期' : '前一週'}
-            {change === 0 ? '一樣' : `${change > 0 ? '多' : '少'} ${hours(Math.abs(change))} 小時`}
+            {t.weekChange(change === 0 ? 'same' : change > 0 ? 'more' : 'less', hours(Math.abs(change)), isThisWeek)}
           </p>
         )}
       </div>
@@ -106,7 +100,7 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
               className="day"
               disabled={key > today}
               aria-current={key === today ? 'date' : undefined}
-              aria-label={`週${weekdayName(key)} ${shortDate(key)}，${nameOf('scroll', names)} ${hours(totals(segments).scroll)} 小時`}
+              aria-label={`${t.dayTitle(shortDate(key), weekdayName(key))}, ${nameOf('scroll', names)} ${t.hourCount(hours(totals(segments).scroll))}`}
               onClick={() => onOpenDay(key)}
             >
               <span>{weekdayName(key)}</span>
@@ -127,12 +121,10 @@ export function WeekPage({ date, now, settings, running, onDate, onOpenDay }: Pr
         <div key={id} className="goal">
           <p>
             <span>{nameOf(id, names)}</span>
-            <span>
-              {hours(minutes[id])} / {goal} 小時
-            </span>
+            <span>{t.goalProgress(hours(minutes[id]), goal)}</span>
           </p>
           <progress
-            aria-label={`${nameOf(id, names)}每週目標`}
+            aria-label={t.weeklyGoalOf(nameOf(id, names))}
             style={{ color: `var(--${id})` }}
             value={Math.min(minutes[id], goal * 60)}
             max={goal * 60}

@@ -1,11 +1,12 @@
 import type { Settings } from '../data/db'
 import type { DateKey } from '../domain/date'
 import type { Running } from '../domain/running'
+import { t } from '../i18n'
 import { HistoryPage } from './HistoryPage'
 import { WeekPage } from './WeekPage'
 
-const VIEWS = { week: '本週', history: '長卷' } as const
-export type ReviewView = keyof typeof VIEWS
+const VIEWS = ['week', 'history'] as const
+export type ReviewView = (typeof VIEWS)[number]
 
 type Props = {
   view: ReviewView
@@ -22,9 +23,9 @@ export function ReviewPage({ view, onView, ...props }: Props) {
   return (
     <>
       <div className="views">
-        {(Object.keys(VIEWS) as ReviewView[]).map((key) => (
+        {VIEWS.map((key) => (
           <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
-            {VIEWS[key]}
+            {t.views[key]}
           </button>
         ))}
       </div>

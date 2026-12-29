@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { createBackup, isGoal, parseBackup, restoreBackup, type Backup } from '../data/backup'
 import { toCsv } from '../data/csv'
 import { getLastBackupAt, setLastBackupAt, updateGoals, updateSettings, type Settings } from '../data/db'
-import { CATEGORIES, CATEGORY_IDS, GOAL_IDS, goalsOf, nameOf, type Category, type Goals, type Names } from '../domain/categories'
+import { CATEGORY_IDS, GOAL_IDS, goalsOf, nameOf, type Category, type Goals, type Names } from '../domain/categories'
 import { calendarDate } from '../domain/date'
 import { DAY, hasOverlap, STEP, type Routine } from '../domain/segments'
+import { language, LANGUAGES, t, type Language } from '../i18n'
+import { setLanguage } from './language'
 import { shareFile } from './share'
-import { getTheme, setTheme, THEMES, type Theme } from './theme'
+import { getTheme, setTheme, THEMES } from './theme'
 import { TimeSelect } from './TimeSelect'
 import { usePersistentStorage } from './usePersistentStorage'
 
@@ -16,37 +18,40 @@ export function SettingsPage({ settings }: { settings: Settings }) {
   return (
     <>
       <header>
-        <h1>設定</h1>
+        <h1>{t.pages.settings}</h1>
       </header>
 
       <section>
-        <h2>固定作息</h2>
-        <p className="soft">每天自動帶入。修改後，今天若還沒記錄過也會更新，更早的紀錄不變。</p>
-        <Routines title="平日" routines={settings.weekday} names={names} onChange={(weekday) => updateSettings({ weekday })} />
-        <Routines title="週末" routines={settings.weekend} names={names} onChange={(weekend) => updateSettings({ weekend })} />
+        <h2>{t.routines}</h2>
+        <p className="soft">{t.routinesHelp}</p>
+        <Routines title={t.weekday} routines={settings.weekday} names={names} onChange={(weekday) => updateSettings({ weekday })} />
+        <Routines title={t.weekend} routines={settings.weekend} names={names} onChange={(weekend) => updateSettings({ weekend })} />
       </section>
 
       <section>
-        <h2>每週目標</h2>
+        <h2>{t.weeklyGoals}</h2>
         <GoalList goals={settings.goals} names={names} />
       </section>
 
       <Appearance />
+      <LanguagePicker />
 
       <section>
-        <h2>類別名稱</h2>
+        <h2>{t.categoryNames}</h2>
         <ul className="names">
           {CATEGORY_IDS.map((id) => (
             <li key={id}>
               <span className={`swatch ${id}`} />
-              <NameInput id={id} names={names} />
+              {/* 輸入框記著預設名稱，換語言時要重來 */}
+              <NameInput key={language} id={id} names={names} />
             </li>
           ))}
         </ul>
-        <p className="soft">清空就會恢復原本的名稱。</p>
+        <p className="soft">{t.namesHelp}</p>
       </section>
 
-      <BackupSection />
+      {/* 換語言時清掉用舊語言寫的結果訊息 */}
+      <BackupSection key={language} />
     </>
   )
 }
@@ -55,9 +60,9 @@ function Appearance() {
   const [theme, setSelected] = useState(getTheme)
   return (
     <section>
-      <h2>外觀</h2>
+      <h2>{t.appearance}</h2>
       <div className="views">
-        {(Object.keys(THEMES) as Theme[]).map((key) => (
+        {THEMES.map((key) => (
           <button
             key={key}
             aria-pressed={theme === key}
@@ -66,7 +71,22 @@ function Appearance() {
               setSelected(key)
             }}
           >
-            {THEMES[key]}
+            {t.themes[key]}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function LanguagePicker() {
+  return (
+    <section>
+      <h2>{t.language}</h2>
+      <div className="views">
+        {(Object.keys(LANGUAGES) as Language[]).map((key) => (
+          <button key={key} aria-pressed={language === key} onClick={() => setLanguage(key)}>
+            {LANGUAGES[key]}
           </button>
         ))}
       </div>
@@ -89,7 +109,7 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
       <h3>{title}</h3>
       {routines.map((r, i) => (
         <div key={i} className="routine">
-          <select aria-label={`${title}第 ${i + 1} 段類別`} value={r.category} onChange={(e) => update(i, { category: e.target.value as Category })}>
+          <select aria-label={t.routineCategory(title, i + 1)} value={r.category} onChange={(e) => update(i, { category: e.target.value as Category })}>
             {CATEGORY_IDS.map((id) => (
               <option key={id} value={id}>
                 {nameOf(id, names)}
@@ -97,27 +117,27 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
             ))}
           </select>
           <TimeSelect
-            label={`${title}第 ${i + 1} 段開始`}
+            label={t.routineStart(title, i + 1)}
             value={r.start}
             min={0}
             max={DAY - STEP}
             onChange={(start) => update(i, { start, ...(start === r.end && { end: start + STEP }) })}
           />
           <TimeSelect
-            label={`${title}第 ${i + 1} 段結束`}
+            label={t.routineEnd(title, i + 1)}
             value={r.end}
             min={STEP}
             max={DAY}
             onChange={(end) => update(i, { end, ...(end === r.start && { start: end - STEP }) })}
           />
-          <button className="quiet" aria-label={`刪除${title}第 ${i + 1} 段`} onClick={() => onChange(routines.filter((_, j) => j !== i))}>
-            刪除
+          <button className="quiet" aria-label={t.removeRoutine(title, i + 1)} onClick={() => onChange(routines.filter((_, j) => j !== i))}>
+            {t.remove}
           </button>
         </div>
       ))}
-      {routines.some((r) => r.end < r.start) && <p className="soft">結束早於開始的，會算成跨過午夜。</p>}
-      {hasOverlap(routines) && <p className="soft">有時間重疊，下面的會蓋過上面的。</p>}
-      <button onClick={add}>新增一段</button>
+      {routines.some((r) => r.end < r.start) && <p className="soft">{t.crossesMidnight}</p>}
+      {hasOverlap(routines) && <p className="soft">{t.overlaps}</p>}
+      <button onClick={add}>{t.addRoutine}</button>
     </div>
   )
 }
@@ -134,7 +154,7 @@ function GoalList({ goals, names }: { goals: Goals; names: Names }) {
     <>
       {goalsOf(goals).map(([id, goal]) => (
         <div key={id} className="goal-row">
-          <select aria-label={`${nameOf(id, names)}目標的類別`} value={id} onChange={(e) => replace(id, e.target.value as Category)}>
+          <select aria-label={t.goalCategory(nameOf(id, names))} value={id} onChange={(e) => replace(id, e.target.value as Category)}>
             {GOAL_IDS.filter((option) => option === id || unused.includes(option)).map((option) => (
               <option key={option} value={option}>
                 {nameOf(option, names)}
@@ -142,12 +162,12 @@ function GoalList({ goals, names }: { goals: Goals; names: Names }) {
             ))}
           </select>
           <GoalInput id={id} value={goal} names={names} />
-          <button className="quiet" aria-label={`刪除${nameOf(id, names)}目標`} onClick={() => remove(id)}>
-            刪除
+          <button className="quiet" aria-label={t.removeGoal(nameOf(id, names))} onClick={() => remove(id)}>
+            {t.remove}
           </button>
         </div>
       ))}
-      {next && <button onClick={() => updateGoals((latest) => ({ ...latest, [next]: latest[next] ?? 5 }))}>新增目標</button>}
+      {next && <button onClick={() => updateGoals((latest) => ({ ...latest, [next]: latest[next] ?? 5 }))}>{t.addGoal}</button>}
     </>
   )
 }
@@ -163,13 +183,13 @@ function GoalInput({ id, value, names }: { id: Category; value: number; names: N
     <label className="check">
       <input
         className="goal-input"
-        aria-label={`${nameOf(id, names)}每週目標時數`}
+        aria-label={t.goalHours(nameOf(id, names))}
         inputMode="numeric"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
       />
-      小時
+      {t.hoursUnit}
     </label>
   )
 }
@@ -179,15 +199,23 @@ function NameInput({ id, names }: { id: Category; names: Names }) {
   const save = () => {
     const name = text.trim()
     const { [id]: _, ...rest } = names
-    const custom = name !== '' && name !== CATEGORIES[id].name
-    setText(name || CATEGORIES[id].name)
+    const custom = name !== '' && name !== nameOf(id)
+    setText(name || nameOf(id))
     void updateSettings({ names: custom ? { ...rest, [id]: name } : rest })
   }
-  return <input aria-label={`${CATEGORIES[id].name}的名稱`} maxLength={8} value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
+  return (
+    <input
+      aria-label={t.nameLabel(nameOf(id))}
+      maxLength={t.nameMaxLength}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+    />
+  )
 }
 
 const formatTime = (time?: number | null) =>
-  time ? new Date(time).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' }) : '從來沒有'
+  time ? new Date(time).toLocaleString(t.locale, { dateStyle: 'medium', timeStyle: 'short' }) : t.never
 
 function BackupSection() {
   const lastBackupAt = useLiveQuery(getLastBackupAt)
@@ -201,7 +229,7 @@ function BackupSection() {
     try {
       setMessage(await action())
     } catch (e) {
-      setMessage(`失敗：${e instanceof Error ? e.message : e}`)
+      setMessage(t.failed(e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -212,34 +240,36 @@ function BackupSection() {
       const file = new File([JSON.stringify({ ...current, exportedAt })], `day-ribbon-backup-${calendarDate(new Date())}.txt`, {
         type: 'text/plain',
       })
-      if (!(await shareFile(file))) return '已取消，沒有備份。'
+      if (!(await shareFile(file))) return t.backupCancelled
       await setLastBackupAt(exportedAt)
-      return '已送出。請到「檔案」確認有存到。'
+      return t.backupSent
     })
 
   const exportCsv = () =>
     attempt(async () => {
       const file = new File([toCsv(current!.days, current!.settings.names)], `day-ribbon-${calendarDate(new Date())}.csv`, { type: 'text/csv' })
-      return (await shareFile(file)) ? '已匯出。' : '已取消，沒有匯出。'
+      return (await shareFile(file)) ? t.exported : t.exportCancelled
     })
 
   const describe = (b: Backup) => {
     const dates = b.days.map((d) => d.date).sort()
-    return dates.length ? `${dates.length} 天，${dates[0]} 到 ${dates.at(-1)}` : '沒有紀錄'
+    return dates.length ? t.dataSummary(dates.length, dates[0]!, dates.at(-1)!) : t.noRecords
   }
 
   return (
     <section>
-      <h2>備份與匯出</h2>
+      <h2>{t.backupTitle}</h2>
       <p>
-        資料只存在這支手機。<strong>從主畫面移除 App 或換手機，資料就會消失</strong>，只能靠備份還原。
+        {t.backupWarning.before}
+        <strong>{t.backupWarning.strong}</strong>
+        {t.backupWarning.after}
       </p>
-      <p className="soft">上次備份：{formatTime(lastBackupAt)}</p>
+      <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
       <button className="primary wide" disabled={!current} onClick={backup}>
-        備份
+        {t.backup}
       </button>
       <label className="file">
-        從備份檔還原
+        {t.restoreFrom}
         <input
           type="file"
           onChange={(e) => {
@@ -256,11 +286,9 @@ function BackupSection() {
       </label>
       {incoming && current && (
         <div className="notice">
-          <p>還原會完全取代目前的紀錄和設定，無法復原。</p>
-          <p>目前：{describe(current)}</p>
-          <p>
-            備份檔：{describe(incoming)}（{formatTime(incoming.exportedAt)}）
-          </p>
+          <p>{t.restoreWarning}</p>
+          <p>{t.currentData(describe(current))}</p>
+          <p>{t.backupData(describe(incoming), formatTime(incoming.exportedAt))}</p>
           <div className="row">
             <button
               className="primary"
@@ -268,23 +296,23 @@ function BackupSection() {
                 attempt(async () => {
                   await restoreBackup(incoming)
                   setIncoming(undefined)
-                  return '已還原。'
+                  return t.restored
                 })
               }
             >
-              用備份檔取代
+              {t.replace}
             </button>
-            <button onClick={() => setIncoming(undefined)}>取消</button>
+            <button onClick={() => setIncoming(undefined)}>{t.cancel}</button>
           </div>
         </div>
       )}
       <button className="wide" disabled={!current?.days.length} onClick={exportCsv}>
-        匯出 CSV
+        {t.exportCsv}
       </button>
-      <p className="soft">給 Google Sheet 或 Excel 分析用，不能用來還原。</p>
+      <p className="soft">{t.exportHelp}</p>
       <p role="status">{message}</p>
-      <p className="soft">持久儲存：{storage.persisted ? '已允許，系統不會自動清掉資料' : '未允許，手機空間不足時資料可能被清掉'}</p>
-      {storage.persisted === false && <button onClick={storage.request}>申請持久儲存</button>}
+      <p className="soft">{storage.persisted ? t.persisted : t.notPersisted}</p>
+      {storage.persisted === false && <button onClick={storage.request}>{t.requestPersistence}</button>}
     </section>
   )
 }

@@ -5,6 +5,7 @@ import { CATEGORY_IDS, nameOf, type Category, type Names } from '../domain/categ
 import { addDays, elapsedMinutes, homeDate, shortDate, type DateKey } from '../domain/date'
 import { showRunning, type Running } from '../domain/running'
 import { hours, totals } from '../domain/segments'
+import { t } from '../i18n'
 import { drawHistory, historyHeight, rowAt, rowHeight, type HistoryDay } from './historyCanvas'
 import { THEME_CHANGE } from './theme'
 
@@ -26,21 +27,17 @@ export function HistoryPage({ now, names, running, onOpenDay }: Props) {
 
   if (!records) return null
   if (days.length === 0)
-    return (
-      <p>還沒有紀錄。先到「單日」補一天，這裡就會出現第一條色帶。</p>
-    )
+    return <p>{t.historyEmpty}</p>
 
   const minutes = totals(days.flatMap((d) => d.segments))
   return (
     <>
       <header>
-        <h1>
-          {shortDate(days[0]!.date)} 到 {shortDate(days.at(-1)!.date)}
-        </h1>
-        <span className="soft">{days.length} 天</span>
+        <h1>{t.dateRange(shortDate(days[0]!.date), shortDate(days.at(-1)!.date))}</h1>
+        <span className="soft">{t.dayCount(days.length)}</span>
       </header>
       <Chart days={days} focus={focus} onOpenDay={onOpenDay} />
-      <ul className="legend focusable" aria-label="各類時數，點一下只看那一類">
+      <ul className="legend focusable" aria-label={t.focusLegend}>
         {CATEGORY_IDS.filter((id) => minutes[id] > 0).map((id) => (
           <li key={id}>
             <button aria-pressed={focus === id} onClick={() => setFocus(focus === id ? null : id)}>
@@ -86,7 +83,7 @@ function Chart({ days, focus, onOpenDay }: { days: HistoryDay[]; focus: Category
       className="history"
       style={{ height }}
       role="img"
-      aria-label={`${days.length} 天的色帶，由上往下是由舊到新`}
+      aria-label={t.historyLabel(days.length)}
       onClick={(e) => {
         const index = rowAt(e.clientY - e.currentTarget.getBoundingClientRect().top, days.length, row)
         if (index !== null) onOpenDay(days[index]!.date)

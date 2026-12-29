@@ -24,6 +24,9 @@
   --on-exercise: #191919;
   --on-life: #191919;
 }
+/* 本週色帶左邊的星期，英文比較寬 */
+:root { --day-label: 28px; }
+:root:lang(en) { --day-label: 42px; }
 /* data-theme 由 src/ui/theme.ts 設定 */
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -176,7 +179,7 @@ h3 { font-size: 16px; font-weight: 600; }
 .hero .number { margin: 4px 0 6px -4px; font-size: 112px; }
 .day {
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: var(--day-label) 1fr;
   align-items: center;
   width: 100%;
   padding: 0;
@@ -191,7 +194,7 @@ h3 { font-size: 16px; font-weight: 600; }
 .piece { position: absolute; top: 5px; bottom: 5px; border-radius: 3px; }
 .piece.scroll { top: 0; bottom: 0; }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.axis { position: relative; height: 22px; margin-left: 28px; color: var(--ink2); font-size: 13px; }
+.axis { position: relative; height: 22px; margin-left: var(--day-label); color: var(--ink2); font-size: 13px; }
 .axis span { position: absolute; transform: translateX(-50%); }
 .axis span:first-child { transform: none; }
 .axis span:last-child { transform: translateX(-100%); }

@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 /**
  * 日期一律用當地時鐘的 YYYY-MM-DD 字串，不存時區。
  * 換時區後舊紀錄不會移動，日光節約時間也不影響一天的長度。
@@ -37,7 +39,7 @@ export const homeDate = (now: Date): DateKey =>
 
 /** 週一是 0，週日是 6 */
 export const weekdayIndex = (key: DateKey) => (toUtc(key).getUTCDay() + 6) % 7
-export const weekdayName = (key: DateKey) => '一二三四五六日'[weekdayIndex(key)]!
+export const weekdayName = (key: DateKey) => t.weekdays[weekdayIndex(key)]!
 export const isWeekend = (key: DateKey) => weekdayIndex(key) >= 5
 
 /** 該日所在那一週的七天，從週一開始 */

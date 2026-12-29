@@ -1,6 +1,7 @@
 import { nameOf, type Category, type Names } from '../domain/categories'
 import type { Running } from '../domain/running'
 import { clock } from '../domain/segments'
+import { t } from '../i18n'
 import { CategoryGrid } from './CategoryGrid'
 
 type BarProps = { running: Running | null; names: Names; onChoose: () => void; onStop: () => void }
@@ -10,18 +11,16 @@ export function NowBar({ running, names, onChoose, onStop }: BarProps) {
   if (!running)
     return (
       <button className="wide now" onClick={onChoose}>
-        現在開始…
+        {t.startNow}
       </button>
     )
   return (
     <div className="now running">
       <span className={`swatch ${running.category}`} />
-      <span>
-        {nameOf(running.category, names)}，{clock(running.start)} 開始
-      </span>
-      <button onClick={onChoose}>切換</button>
+      <span>{t.runningSince(nameOf(running.category, names), clock(running.start))}</span>
+      <button onClick={onChoose}>{t.switch}</button>
       <button className="quiet" onClick={onStop}>
-        結束
+        {t.stop}
       </button>
     </div>
   )
@@ -34,9 +33,9 @@ export function NowPicker({ running, names, onPick, onCancel }: PickerProps) {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>現在開始做什麼？</h2>
+        <h2>{t.startNowTitle}</h2>
         <button className="quiet" onClick={onCancel}>
-          取消
+          {t.cancel}
         </button>
       </div>
       <CategoryGrid names={names} value={running?.category} onPick={onPick} />

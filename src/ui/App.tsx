@@ -3,16 +3,19 @@ import { useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { getRunning, getSettings } from '../data/db'
 import { homeDate, type DateKey } from '../domain/date'
+import { t } from '../i18n'
 import { DayPage } from './DayPage'
+import { useLanguage } from './language'
 import { ReviewPage, type ReviewView } from './ReviewPage'
 import { SettingsPage } from './SettingsPage'
 import { useNow } from './useNow'
 import { useAutoPersistence } from './usePersistentStorage'
 
-const PAGES = { day: '單日', review: '回顧', settings: '設定' } as const
-type Page = keyof typeof PAGES
+const PAGES = ['day', 'review', 'settings'] as const
+type Page = (typeof PAGES)[number]
 
 export function App() {
+  useLanguage()
   const now = useNow()
   const [page, setPage] = useState<Page>('day')
   // 放在這裡，從某一天回來時才會停在原本的檢視
@@ -46,7 +49,7 @@ export function App() {
       <main>
         {needRefresh && (
           <p className="notice row">
-            有新版本 <button onClick={() => updateServiceWorker(true)}>更新</button>
+            {t.newVersion} <button onClick={() => updateServiceWorker(true)}>{t.update}</button>
           </p>
         )}
         {page === 'day' && (
@@ -58,7 +61,7 @@ export function App() {
         {page === 'settings' && <SettingsPage settings={settings} />}
       </main>
       <nav>
-        {(Object.keys(PAGES) as Page[]).map((key) => (
+        {PAGES.map((key) => (
           <button
             key={key}
             aria-current={page === key ? 'page' : undefined}
@@ -68,7 +71,7 @@ export function App() {
               show(key)
             }}
           >
-            {PAGES[key]}
+            {t.pages[key]}
           </button>
         ))}
       </nav>

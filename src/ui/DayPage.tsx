@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { applyTemplate, fillRange, openDay, replaceSegment } from '../data/days'
 import { db, getLastBackupAt, setRunning } from '../data/db'
 import { finishAt, switchTo } from '../data/running'
-import type { Names } from '../domain/categories'
+import { nameOf, type Names } from '../domain/categories'
 import { addDays, calendarDate, elapsedMinutes, homeDate, shortDate, weekdayName, type DateKey } from '../domain/date'
 import { isStale, showRunning, type Running } from '../domain/running'
 import { blankMinutes, DAY, hours, openGaps, totals, roundUp, withGaps, type Range, type Segment } from '../domain/segments'
+import { t } from '../i18n'
 import { EditPanel } from './EditPanel'
 import { FillPanel } from './FillPanel'
 import { Legend } from './Legend'
@@ -82,26 +83,24 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
   return (
     <>
       <header>
-        <button className="arrow" aria-label="前一天" onClick={() => onDate(addDays(date, -1))}>
+        <button className="arrow" aria-label={t.previousDay} onClick={() => onDate(addDays(date, -1))}>
           ‹
         </button>
-        <h1>
-          {shortDate(date)} 週{weekdayName(date)}
-        </h1>
-        <button className="arrow" aria-label="後一天" disabled={date >= calendarDate(now)} onClick={() => onDate(addDays(date, 1))}>
+        <h1>{t.dayTitle(shortDate(date), weekdayName(date))}</h1>
+        <button className="arrow" aria-label={t.nextDay} disabled={date >= calendarDate(now)} onClick={() => onDate(addDays(date, 1))}>
           ›
         </button>
       </header>
 
       <Ring slots={withGaps(segments)} elapsed={elapsed} names={names} selected={editing} replay={replay} onSelect={select}>
-        <p className="soft">{names.scroll ?? '滑手機'}</p>
+        <p className="soft">{nameOf('scroll', names)}</p>
         <p className="number">{hours(minutes.scroll)}</p>
-        <p className="soft">小時</p>
+        <p className="soft">{t.hoursUnit}</p>
       </Ring>
 
       {!day && (
         <button className="wide" onClick={() => applyTemplate(date)}>
-          帶入固定作息
+          {t.applyRoutine}
         </button>
       )}
       {date === home && !forgotten && !editing && !choosing && (
@@ -150,13 +149,13 @@ export function DayPage({ date, now, names, running, onDate, onBackup }: Props) 
       )}
       {missedYesterday > 0 && !editing && (
         <button className="wide" onClick={() => onDate(yesterday)}>
-          補昨天的空白（{hours(missedYesterday)} 小時）
+          {t.fillYesterday(hours(missedYesterday))}
         </button>
       )}
       <Legend minutes={minutes} blank={blankMinutes(segments, elapsed)} names={names} />
       {backupDue && (
         <p className="notice row">
-          超過 {BACKUP_EVERY} 天沒備份 <button onClick={onBackup}>去備份</button>
+          {t.backupDue(BACKUP_EVERY)} <button onClick={onBackup}>{t.goBackup}</button>
         </p>
       )}
     </>

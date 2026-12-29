@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { nameOf, shortNameOf, type Names } from '../domain/categories'
 import { clock, DAY, type Range, type Slot } from '../domain/segments'
+import { t } from '../i18n'
 
 const CENTER = 185
 const INNER = 94
@@ -46,7 +47,7 @@ export function Ring({ slots, elapsed, names, selected, replay, onSelect, childr
 
   return (
     <div className="ring">
-      <svg viewBox="0 0 370 370" role="group" aria-label="24 小時圓環">
+      <svg viewBox="0 0 370 370" role="group" aria-label={t.ringLabel}>
         <defs>
           <pattern id="blank" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="1.5" height="6" fill="var(--hatch)" />
@@ -72,6 +73,7 @@ export function Ring({ slots, elapsed, names, selected, replay, onSelect, childr
             const future = category === null && start >= elapsed
             const outer = category === 'scroll' ? SCROLL_OUTER : OUTER
             const [x, y] = point((start + end) / 2, (outer + INNER) / 2).split(' ')
+            const label = category && shortNameOf(category, names)
             const isSelected = selected !== null && slot.start === selected.start && slot.end === selected.end
             const select = future ? undefined : () => onSelect(slot)
             return (
@@ -84,7 +86,7 @@ export function Ring({ slots, elapsed, names, selected, replay, onSelect, childr
                   {...(select && {
                     role: 'button',
                     tabIndex: 0,
-                    'aria-label': `${category ? nameOf(category, names) : '沒有記錄'} ${clock(slot.start)} 到 ${clock(slot.end)}`,
+                    'aria-label': t.slotLabel(category ? nameOf(category, names) : t.notRecorded, clock(slot.start), clock(slot.end)),
                     onClick: select,
                     onKeyDown: (e) => {
                       if (e.key !== 'Enter' && e.key !== ' ') return
@@ -93,9 +95,9 @@ export function Ring({ slots, elapsed, names, selected, replay, onSelect, childr
                     },
                   })}
                 />
-                {category && end - start >= 60 && (
+                {label && end - start >= (label.length > 4 ? 90 : 60) && (
                   <text x={x} y={y} fill={`var(--on-${category})`}>
-                    {shortNameOf(category, names)}
+                    {label}
                   </text>
                 )}
               </g>

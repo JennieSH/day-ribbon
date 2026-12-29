@@ -1,6 +1,7 @@
 import { nameOf, type Names } from '../domain/categories'
 import { weekdayName } from '../domain/date'
 import { clock, hours } from '../domain/segments'
+import { t } from '../i18n'
 import type { DayRecord } from './db'
 
 const cell = (value: string) => (/[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value)
@@ -12,5 +13,5 @@ export function toCsv(days: DayRecord[], names: Names): string {
     .flatMap(({ date, segments }) =>
       segments.map((s) => [date, weekdayName(date), clock(s.start), clock(s.end), nameOf(s.category, names), hours(s.end - s.start)]),
     )
-  return '\uFEFF' + [['日期', '星期', '開始', '結束', '類別', '時數'], ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
+  return '\uFEFF' + [t.csvHeader, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
 }
