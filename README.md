@@ -1,83 +1,83 @@
 # day-ribbon
 
-**中文** | [English](README.en.md)
+**English** | [中文](README.zh.md)
 
-把一天 24 小時畫出來，看見時間用到哪裡。
+Draws your 24 hours so you can see where the time goes.
 
-可以加到 iPhone 主畫面離線使用。沒有後端，紀錄只存在手機上。
+Add it to your iPhone Home Screen and use it offline. There is no backend, and your records stay on your phone.
 
-| 單日 | 本週 | 長卷 | 深色模式 |
+| Day | Week | History | Dark mode |
 |---|---|---|---|
-| ![單日圓環，中間是滑手機時數](docs/day.png) | ![本週七天的色帶和每週目標](docs/week.png) | ![60 天的色帶疊在一起](docs/history.png) | ![深色模式的單日圓環](docs/day-dark.png) |
+| ![Day ring with hours spent scrolling in the center](docs/day-en.png) | ![Ribbons for the seven days of the week, with weekly goals](docs/week-en.png) | ![Sixty days of ribbons stacked together](docs/history-en.png) | ![Day ring in dark mode](docs/day-dark-en.png) |
 
-截圖用的是假資料。
+The screenshots use made-up data.
 
-## 使用方式
+## How to use it
 
-- **單日**：24 小時圓環，中間是當天滑手機的時數。固定作息會自動帶入，剩下的空白選類別、再選做到幾點。點圓環上的任何一段可以修改。
-  「現在開始」可以邊做邊記：選了類別就開始，切換到下一個時前一個自動結束。
-- **回顧／本週**：七天的色帶、滑手機總時數和每週目標的進度。點某一天會打開那天的圓環。
-- **回顧／長卷**：開始記錄以來的每一天，一條色帶疊一條。點類別只看那一類，點某一天會打開圓環。
-- **設定**：平日和週末的固定作息、每週目標、外觀（深色模式）、語言、類別名稱、備份。
+- **Day**: a 24-hour ring, with the hours you spent scrolling on your phone in the center. Your routine is filled in automatically. For each remaining gap, pick a category, then pick when it ended. Tap any block on the ring to edit it.
+  Use “Start now…” to record as you go: pick a category to start, and switching to the next one ends the previous one.
+- **Review / Week**: ribbons for the seven days, total scrolling time and progress on weekly goals. Tap a day to open its ring.
+- **Review / History**: every day since you started, one ribbon per day. Tap a category to show only that one, or tap a day to open its ring.
+- **Settings**: weekday and weekend routines, weekly goals, appearance (dark mode), language, category names and backup.
 
-介面有中文和英文，第一次打開時跟著手機的語言。自訂的類別名稱兩種語言共用，CSV 的標題會跟著目前的語言。
+The interface is available in Chinese and English, and follows your phone's language the first time you open it. Custom category names are shared by both languages. CSV headers use the current language.
 
-滑手機和休息娛樂的分法：事先想做的算休息娛樂，回過神才發現的算滑手機。
+Scrolling or leisure? If you meant to do it, it's leisure. If you only noticed afterwards, it's scrolling.
 
-## 記錄規則
+## How recording works
 
-- 一格 30 分鐘，一天是 0 點到 24 點。凌晨 4 點前打開，預設顯示昨天。
-- 固定作息只會自動帶入今天和昨天。更早的日子若沒打開過就保持空白，可以按「帶入固定作息」。
-- 修改固定作息後，今天若還沒記錄過會跟著更新，更早的紀錄不變。
-- 固定作息的結束早於開始，代表跨過午夜，會拆成同一天的凌晨和深夜。
-- 「現在開始」的時間取到最近的半小時，太短的不留紀錄。結束時會蓋過同時段原本的內容。超過 4 小時沒切換就當成忘了，下次打開時再問結束時間。
-- 時間照當地時鐘記錄，不存時區。換時區後舊紀錄不會移動，每天都畫成 24 小時。
-- 滑手機和上週比較時，兩週都只算到同一天的同一個時間。任一週有超過兩成的時間沒記錄，就不顯示比較。
-- 8 小時換算成 1 個工作天，不滿 4 小時不換算。
+- Each slot is 30 minutes, and a day runs from 0:00 to 24:00. If you open the app before 4 a.m., it shows yesterday by default.
+- Your routine is filled in automatically only for today and yesterday. Earlier days you never opened stay blank, and you can tap “Fill in my routine” for them.
+- When you change your routine, today updates too if you haven't recorded anything yet. Earlier days stay the same.
+- A routine block that ends before it starts runs past midnight. It is split into the early morning and late night of the same day.
+- “Start now…” rounds to the nearest half hour, and anything too short is not kept. When it ends, it replaces whatever was recorded in that time. After more than 4 hours without switching, the app assumes you forgot and asks for the end time when you next open it.
+- Times follow the local clock, with no time zone stored. Old records don't move when you change time zones, and every day is drawn as 24 hours.
+- The scrolling comparison with last week counts both weeks only up to the same day and time. It is hidden if more than 20% of either week is unrecorded.
+- 8 hours count as 1 workday. Totals under 4 hours are not converted.
 
-## 開發
+## Development
 
-需要 Node.js 22 以上。
+Requires Node.js 22 or later.
 
 ```bash
 npm install
-npm run dev        # 開發，改了會自動更新
-npm test           # 自動測試
-npm run build      # 檢查型別並打包到 dist/
-npm run preview    # 在本機看打包後的結果，離線功能要用這個測
+npm run dev        # develop with live updates
+npm test           # run the tests
+npm run build      # type-check and build to dist/
+npm run preview    # serve the build locally; use this to test offline support
 ```
 
-## 部署
+## Deployment
 
-推到 `main` 後，GitHub Actions 會測試、打包並部署到 GitHub Pages。
+Pushing to `main` makes GitHub Actions test, build and deploy to GitHub Pages.
 
-第一次要先到 repo 的 Settings → Pages，把 Source 設成「GitHub Actions」。
+The first time, go to Settings → Pages in the repo and set Source to “GitHub Actions”.
 
-部署後打開 App，出現「有新版本」時按「更新」。
+After a deployment, open the app and tap “Update” when it says “New version available”.
 
-## 備份與還原
+## Backup and restore
 
-**從主畫面移除 App 或換手機，資料就會消失。** Safari 和主畫面 App 的資料也不互通，請一律從主畫面開啟。
+**Removing the app from the Home Screen or changing phones erases your data.** Safari and the Home Screen app don't share data either, so always open it from the Home Screen.
 
-- 備份：「設定」→「立即備份」→ 分享選單選「儲存到檔案」→ iCloud 雲碟。超過 7 天沒備份，單日頁會提醒。
-- 還原：「設定」→「從備份檔還原」，確認兩邊的日期後按「用備份檔取代」。會完整覆蓋目前的資料。
-- 「設定」→「匯出 CSV」一段時間一列，給 Google Sheet 或 Excel 分析用，不能用來還原。
-- 備份檔和 CSV 含個人作息，不要放進 repo。
+- Back up: Settings → “Back up now” → choose “Save to Files” in the share sheet → iCloud Drive. The Day page reminds you after 7 days without a backup.
+- Restore: Settings → “Restore…”, check the dates on both sides, then tap “Replace with backup”. This replaces all current data.
+- Settings → “Export CSV” writes one row per block, for analysis in Google Sheets or Excel. It can't be used to restore.
+- Backup files and CSVs contain your personal schedule. Don't put them in the repo.
 
-## 程式結構
+## Code structure
 
-| 位置 | 內容 |
+| Location | Contents |
 |---|---|
-| `src/domain/` | 日期、時間段、兩週比較的計算和類別，不碰畫面和資料庫 |
-| `src/data/` | IndexedDB、帶入固定作息、備份還原 |
-| `src/ui/` | 畫面 |
-| `src/i18n.ts` | 所有中英文字，包含類別的預設名稱 |
+| `src/domain/` | Categories and the logic for dates, time blocks and week comparison. No UI or database code |
+| `src/data/` | IndexedDB, filling in routines, backup and restore |
+| `src/ui/` | The interface |
+| `src/i18n.ts` | All Chinese and English text, including default category names |
 
-## 改程式前先知道
+## Before you change the code
 
-- 類別的 id 存在手機的紀錄裡，發布後不要改。名稱和顏色可以改，名稱在 `src/i18n.ts`，顏色在 `src/style.css` 最上面。
-- 畫面上的文字一律寫在 `src/i18n.ts`，中英都要有，少一個 `npm run typecheck` 就不會過。
-- README 有中英兩份，改一份時另一份也要改。英文截圖的檔名結尾是 `-en`。
-- 改資料格式時，要同時處理 `src/data/db.ts` 的版本和 `src/data/backup.ts` 的檢查，舊的備份檔才能還原。
-- GitHub Pages 上的專案共用同一個網域，所以資料庫名稱 `day-ribbon` 不能和其他專案重複。
-- iPhone 的分享、離線和持久儲存只在 HTTPS 下有作用，用區域網路的網址測不到。
+- Category ids are stored in the records on people's phones, so don't change them after release. Names and colors can change: names are in `src/i18n.ts`, colors at the top of `src/style.css`.
+- All interface text goes in `src/i18n.ts`, in both languages. If one is missing, `npm run typecheck` fails.
+- The README has a Chinese and an English version. When you change one, change the other. English screenshots end in `-en`.
+- When you change the data format, update both the version in `src/data/db.ts` and the checks in `src/data/backup.ts`, so that old backups can still be restored.
+- Projects on GitHub Pages share one domain, so the database name `day-ribbon` must not clash with other projects.
+- Sharing, offline use and persistent storage on iPhone only work over HTTPS. You can't test them through a local network address.
