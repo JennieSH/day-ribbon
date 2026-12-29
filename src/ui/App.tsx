@@ -6,6 +6,7 @@ import { homeDate, type DateKey } from '../domain/date'
 import { t } from '../i18n'
 import { DayPage } from './DayPage'
 import { useLanguage } from './language'
+import { NavIcon } from './NavIcon'
 import { ReviewPage, type ReviewView } from './ReviewPage'
 import { SettingsPage } from './SettingsPage'
 import { useNow } from './useNow'
@@ -71,6 +72,7 @@ export function App() {
               show(key)
             }}
           >
+            <NavIcon name={key} />
             {t.pages[key]}
           </button>
         ))}

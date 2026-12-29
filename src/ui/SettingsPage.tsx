@@ -8,6 +8,8 @@ import { calendarDate } from '../domain/date'
 import { DAY, hasOverlap, STEP, type Routine } from '../domain/segments'
 import { language, LANGUAGES, t, type Language } from '../i18n'
 import { setLanguage } from './language'
+import { DeleteButton } from './DeleteButton'
+import { Select } from './Select'
 import { shareFile } from './share'
 import { getTheme, setTheme, THEMES } from './theme'
 import { TimeSelect } from './TimeSelect'
@@ -94,6 +96,8 @@ function LanguagePicker() {
   )
 }
 
+const categoryOptions = (ids: readonly Category[], names: Names) => ids.map((id) => ({ value: id, label: nameOf(id, names), swatch: id }))
+
 type RoutinesProps = { title: string; routines: Routine[]; names: Names; onChange: (routines: Routine[]) => void }
 
 function Routines({ title, routines, names, onChange }: RoutinesProps) {
@@ -109,13 +113,12 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
       <h3>{title}</h3>
       {routines.map((r, i) => (
         <div key={i} className="routine">
-          <select aria-label={t.routineCategory(title, i + 1)} value={r.category} onChange={(e) => update(i, { category: e.target.value as Category })}>
-            {CATEGORY_IDS.map((id) => (
-              <option key={id} value={id}>
-                {nameOf(id, names)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.routineCategory(title, i + 1)}
+            value={r.category}
+            options={categoryOptions(CATEGORY_IDS, names)}
+            onChange={(category) => update(i, { category })}
+          />
           <TimeSelect
             label={t.routineStart(title, i + 1)}
             value={r.start}
@@ -130,9 +133,7 @@ function Routines({ title, routines, names, onChange }: RoutinesProps) {
             max={DAY}
             onChange={(end) => update(i, { end, ...(end === r.start && { start: end - STEP }) })}
           />
-          <button className="quiet" aria-label={t.removeRoutine(title, i + 1)} onClick={() => onChange(routines.filter((_, j) => j !== i))}>
-            {t.remove}
-          </button>
+          <DeleteButton label={t.removeRoutine(title, i + 1)} onClick={() => onChange(routines.filter((_, j) => j !== i))} />
         </div>
       ))}
       {routines.some((r) => r.end < r.start) && <p className="soft">{t.crossesMidnight}</p>}
@@ -154,17 +155,14 @@ function GoalList({ goals, names }: { goals: Goals; names: Names }) {
     <>
       {goalsOf(goals).map(([id, goal]) => (
         <div key={id} className="goal-row">
-          <select aria-label={t.goalCategory(nameOf(id, names))} value={id} onChange={(e) => replace(id, e.target.value as Category)}>
-            {GOAL_IDS.filter((option) => option === id || unused.includes(option)).map((option) => (
-              <option key={option} value={option}>
-                {nameOf(option, names)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.goalCategory(nameOf(id, names))}
+            value={id}
+            options={categoryOptions(GOAL_IDS.filter((option) => option === id || unused.includes(option)), names)}
+            onChange={(to) => replace(id, to)}
+          />
           <GoalInput id={id} value={goal} names={names} />
-          <button className="quiet" aria-label={t.removeGoal(nameOf(id, names))} onClick={() => remove(id)}>
-            {t.remove}
-          </button>
+          <DeleteButton label={t.removeGoal(nameOf(id, names))} onClick={() => remove(id)} />
         </div>
       ))}
       {next && <button onClick={() => updateGoals((latest) => ({ ...latest, [next]: latest[next] ?? 5 }))}>{t.addGoal}</button>}
@@ -252,7 +250,8 @@ function BackupSection() {
     })
 
   const describe = (b: Backup) => {
-    const dates = b.days.map((d) => d.date).sort()
+    // 換成不斷行的連字號，日期才不會拆成兩行
+    const dates = b.days.map((d) => d.date.replaceAll('-', '\u2011')).sort()
     return dates.length ? t.dataSummary(dates.length, dates[0]!, dates.at(-1)!) : t.noRecords
   }
 
@@ -262,57 +261,76 @@ function BackupSection() {
       <p>
         {t.backupWarning.before}
         <strong>{t.backupWarning.strong}</strong>
-        {t.backupWarning.after}
       </p>
-      <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
-      <button className="primary wide" disabled={!current} onClick={backup}>
-        {t.backup}
-      </button>
-      <label className="file">
-        {t.restoreFrom}
-        <input
-          type="file"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            setIncoming(undefined)
-            if (file)
-              void attempt(async () => {
-                setIncoming(parseBackup(await file.text()))
-                return ''
-              })
-          }}
-        />
-      </label>
-      {incoming && current && (
-        <div className="notice">
-          <p>{t.restoreWarning}</p>
-          <p>{t.currentData(describe(current))}</p>
-          <p>{t.backupData(describe(incoming), formatTime(incoming.exportedAt))}</p>
-          <div className="row">
-            <button
-              className="primary"
-              onClick={() =>
-                attempt(async () => {
-                  await restoreBackup(incoming)
-                  setIncoming(undefined)
-                  return t.restored
-                })
-              }
-            >
-              {t.replace}
-            </button>
-            <button onClick={() => setIncoming(undefined)}>{t.cancel}</button>
-          </div>
+
+      <div className="data-group">
+        <div className="data-text">
+          <h3>{t.backup}</h3>
+          <p className="soft">{t.lastBackup(formatTime(lastBackupAt))}</p>
         </div>
-      )}
-      <button className="wide" disabled={!current?.days.length} onClick={exportCsv}>
-        {t.exportCsv}
-      </button>
-      <p className="soft">{t.exportHelp}</p>
-      <p role="status">{message}</p>
-      <p className="soft">{storage.persisted ? t.persisted : t.notPersisted}</p>
-      {storage.persisted === false && <button onClick={storage.request}>{t.requestPersistence}</button>}
+        <div className="data-actions">
+          <button className="primary" disabled={!current} onClick={backup}>
+            {t.backupNow}
+          </button>
+          <label className="file">
+            {t.restoreFrom}
+            <input
+              type="file"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                setIncoming(undefined)
+                if (file)
+                  void attempt(async () => {
+                    setIncoming(parseBackup(await file.text()))
+                    return ''
+                  })
+              }}
+            />
+          </label>
+        </div>
+        {incoming && current && (
+          <div className="notice">
+            <p>{t.restoreWarning}</p>
+            <p>{t.currentData(describe(current))}</p>
+            <p>{t.backupData(describe(incoming), formatTime(incoming.exportedAt))}</p>
+            <div className="row">
+              <button
+                className="primary"
+                onClick={() =>
+                  attempt(async () => {
+                    await restoreBackup(incoming)
+                    setIncoming(undefined)
+                    return t.restored
+                  })
+                }
+              >
+                {t.replace}
+              </button>
+              <button onClick={() => setIncoming(undefined)}>{t.cancel}</button>
+            </div>
+          </div>
+        )}
+        <p role="status">{message}</p>
+      </div>
+
+      <div className="data-group data-row">
+        <div className="data-text">
+          <h3>{t.exportCsv}</h3>
+          <p className="soft">{t.exportHelp}</p>
+        </div>
+        <button disabled={!current?.days.length} onClick={exportCsv}>
+          {t.exportNow}
+        </button>
+      </div>
+
+      <div className="data-group data-row">
+        <div className="data-text">
+          <h3>{t.persistence}</h3>
+          <p className="soft">{storage.persisted ? t.persisted : t.notPersisted}</p>
+        </div>
+        {storage.persisted === false && <button onClick={storage.request}>{t.requestPersistence}</button>}
+      </div>
     </section>
   )
 }
